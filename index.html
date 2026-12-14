@@ -837,6 +837,9 @@
   /* ── Memory ── */
   .mm .rx-block li + li { margin-top: 4px; }
   .mm-flash { min-height: 150px; display: grid; place-items: center; text-align: center; padding: 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); font-size: clamp(34px, 6vw, 56px); font-weight: 800; color: var(--text); }
+  .mm-count { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .mm-count small { font-size: 15px; font-weight: 600; color: var(--muted); }
+  .mm-count b { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; border: 3px dashed var(--accent); color: var(--accent); font-size: 24px; font-weight: 700; font-family: var(--mono); }
   .mm-letters { font-size: clamp(22px, 3.6vw, 34px); letter-spacing: 2px; }
   .mm-lure { color: #dc2626; text-decoration: line-through; text-decoration-thickness: 4px; }
   .mm-input { flex: 1; min-width: 160px; height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font-family: var(--ui-font); font-size: 18px; }
@@ -3107,7 +3110,7 @@ function toggleFullscreen() {
 
 // ─────────────────────── Sections ───────────────────────
 // Bump when brain.js, reflexes.js, vision.js, balance.js, ear3d.js or memory.js change, so browsers never pair a new page with a cached old script
-const ASSET_VERSION = '2026-12-14a';
+const ASSET_VERSION = '2026-12-14b';
 const SECTIONS = ['stroop', 'brain', 'reflex', 'vision', 'balance', 'memory'];
 const HASHES = { stroop: '#', brain: '#brain', reflex: '#reflexes', vision: '#vision', balance: '#balance', memory: '#memory' };
 let section = 'stroop';
