@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>המוח · מעבדת מדעי המוח</title>
-<meta name="description" content="ניסויים והדמיות במדעי המוח לכיתה: מבחן סטרופ, אטלס מוח תלת־ממדי, רפלקסים, ראייה (הכתם העיוור, ראייה היקפית ואשליות) ושיווי משקל.">
+<meta name="description" content="ניסויים והדמיות במדעי המוח לכיתה: מבחן סטרופ, אטלס מוח תלת־ממדי, רפלקסים, ראייה (הכתם העיוור, ראייה היקפית ואשליות), שיווי משקל וזיכרון.">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -834,6 +834,51 @@
     .bl-flow i::before { content: '↓'; }
   }
 
+  /* ── Memory ── */
+  .mm .rx-block li + li { margin-top: 4px; }
+  .mm-flash { min-height: 150px; display: grid; place-items: center; text-align: center; padding: 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); font-size: clamp(34px, 6vw, 56px); font-weight: 800; color: var(--text); }
+  .mm-letters { font-size: clamp(22px, 3.6vw, 34px); letter-spacing: 2px; }
+  .mm-lure { color: #dc2626; text-decoration: line-through; text-decoration-thickness: 4px; }
+  .mm-input { flex: 1; min-width: 160px; height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font-family: var(--ui-font); font-size: 18px; }
+  #mm-span-in { direction: ltr; text-align: center; font-family: var(--mono); letter-spacing: 3px; }
+  .mm-input:focus, .mm-recall:focus, .mm-tally input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  .mm-recall { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); font-family: var(--ui-font); font-size: 16px; resize: vertical; user-select: text; }
+  .mm-recall:disabled, .mm-input:disabled { opacity: 0.55; }
+  .mm-tally { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+  .mm-tally label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); font-weight: 600; }
+  .mm-tally input { width: 100%; height: 34px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text); text-align: center; font-family: var(--mono); font-size: 15px; }
+  .bl-flow span small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .mm-flow-note { margin-top: 10px; text-align: center; }
+  .mm-types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .mm-types div { display: flex; flex-direction: column; gap: 4px; border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.5; color: var(--text-2);
+    background: color-mix(in srgb, var(--c) 9%, var(--surface)); border-inline-start: 4px solid var(--c); }
+  .mm-types b { color: var(--text); font-size: 15px; }
+  .mm-types em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--c); }
+  .mm-cards .flip { height: 240px; }
+  #mm-hm-cards { grid-column: 1 / -1; }
+  .mm-back { justify-content: center !important; gap: 10px; }
+  .mm-back:not(.yes):not(.no) { background: color-mix(in srgb, var(--accent) 10%, var(--surface)) !important; border-color: var(--accent) !important; }
+  .mm-back .why { flex: 0 1 auto !important; font-size: 15px !important; color: var(--text) !important; }
+  #mm-mirror-canvas { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--border); touch-action: none; cursor: crosshair; }
+  .mm-words { min-height: 120px; display: flex; flex-wrap: wrap; gap: 8px; align-content: center; justify-content: center; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+  .mm-words span { font-size: 20px; font-weight: 700; color: var(--text); background: var(--surface-2); border-radius: 8px; padding: 6px 12px; }
+  .mm-words .mm-hidden { background: none; font-size: 14px; font-weight: 500; color: var(--muted); }
+  .mm-days .small-btn { min-width: 42px; justify-content: center; }
+  .mm-tips p { font-size: 14px; }
+  @media (max-width: 900px) {
+    .mm-types { grid-template-columns: 1fr 1fr; }
+    #mm-drm .rx-stage, #mm-span .rx-stage, #mm-chunk .rx-stage { order: -1; }
+  }
+  @media (max-width: 600px) {
+    .mm-cards { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mm-cards .flip { height: 230px; }
+    .mm-cards .face { padding: 12px; }
+    .mm-cards .face.front .q { font-size: 15px; }
+    .mm-cards .face .emoji { font-size: 34px; }
+    .mm-back .why { font-size: 13px !important; line-height: 1.45 !important; overflow-y: auto; }
+    .mm-types { grid-template-columns: 1fr; }
+  }
+
   @media (max-width: 1000px) {
     .toolbar { grid-template-columns: 1fr; justify-items: center; text-align: center; }
     .controls { justify-content: center; }
@@ -876,6 +921,7 @@
   <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-balance" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.5"/><ellipse cx="12" cy="12" rx="3.5" ry="9"/></symbol>
+  <symbol id="i-memory" viewBox="0 0 24 24"><path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.6V16h6v-.1c0-.6.3-1.2.8-1.6A6.5 6.5 0 0 0 12 2.5z"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 </svg>
 
@@ -893,6 +939,7 @@
     <button class="section-tab" id="sec-tab-reflex" onclick="showSection('reflex')"><svg class="icon"><use href="#i-zap"/></svg>רפלקסים</button>
     <button class="section-tab" id="sec-tab-vision" onclick="showSection('vision')"><svg class="icon"><use href="#i-eye"/></svg>ראייה</button>
     <button class="section-tab" id="sec-tab-balance" onclick="showSection('balance')"><svg class="icon"><use href="#i-balance"/></svg>שיווי משקל</button>
+    <button class="section-tab" id="sec-tab-memory" onclick="showSection('memory')"><svg class="icon"><use href="#i-memory"/></svg>זיכרון</button>
   </nav>
   <div class="top-actions">
     <button class="icon-btn" onclick="toggleFullscreen()" title="מסך מלא (F)" aria-label="מסך מלא"><svg class="icon"><use href="#i-expand"/></svg></button>
@@ -2596,6 +2643,293 @@
   </div>
 </main>
 
+<main class="section rx mm" id="section-memory" hidden>
+
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">זיכרון · איך המוח שומר ושולף</div>
+      <h1 class="page-title">זיכרון: לא הקלטה, אלא שחזור</h1>
+      <p class="lead">הזיכרון לא שומר "סרטון" של מה שקרה. בכל פעם שנזכרים, המוח <b>בונה את הזיכרון מחדש</b>, ולפעמים משלים פרטים שמעולם לא היו.</p>
+    </div>
+  </div>
+
+  <nav class="rx-tabs" id="mm-tabs" aria-label="חלקי הנושא">
+    <button data-page="trick">🎭 הזיכרון מרמה</button>
+    <button data-page="work">🔢 זיכרון עבודה</button>
+    <button data-page="brain">🧠 איפה זה במוח?</button>
+    <button data-page="lab">🧪 ניסויים</button>
+    <button data-page="study">📚 איך לומדים נכון</button>
+    <button data-page="quiz">🃏 מיתוס או אמת?</button>
+  </nav>
+
+  <div class="rx-page" data-page="trick">
+
+  <details class="bl-plan">
+    <summary>🧑‍🏫 למורה: מערך לשעה וחצי, ורשימת ציוד</summary>
+    <div class="bl-plan-grid">
+      <ol>
+        <li><b>0–10 דק׳ · הזיכרון מרמה:</b> ניסוי המילים על המקרן, כל הכיתה יחד.</li>
+        <li><b>10–25 · זיכרון עבודה:</b> טווח הספרות, וניסוי האותיות.</li>
+        <li><b>25–40 · איפה זה במוח:</b> מבנה הזיכרון, והסיפור של ה.מ.</li>
+        <li><b>40–70 · ניסויים:</b> רשימת 15 המילים (כל הכיתה), ואז בזוגות: ציור במראה וארמון הזיכרון.</li>
+        <li><b>70–80 · איך לומדים נכון:</b> עקומת השכחה והטיפים.</li>
+        <li><b>80–90 · מיתוס או אמת:</b> כרטיסים, הכיתה מצביעה.</li>
+      </ol>
+      <div>
+        <b>ציוד:</b>
+        <ul>
+          <li>מקרן או מסך גדול</li>
+          <li>דף ועט לכל תלמיד</li>
+          <li>טלפון או מחשב לכל זוג (לציור במראה)</li>
+        </ul>
+      </div>
+    </div>
+  </details>
+
+  <section class="rx-block" id="mm-drm">
+    <div class="rx-text">
+      <h2>🎭 ניסוי: כמה טוב אתם זוכרים?</h2>
+      <p>על המסך יופיעו 15 מילים, אחת אחרי השנייה. <b>רק תסתכלו ותנסו לזכור.</b> בלי לכתוב.</p>
+      <p>אחר כך יהיה מבחן קצר: לכל מילה תגידו אם היא הופיעה ברשימה או לא.</p>
+      <div class="rx-tip"><b>בכיתה:</b> מקרינים, וכל הכיתה עונה יחד בהצבעה. המורה לוחץ על התשובה של הרוב.</div>
+      <details id="mm-drm-why" hidden>
+        <summary>מה קרה פה?</summary>
+        <p>המילה <b id="mm-drm-lure-name"></b> בכלל לא הופיעה ברשימה! אבל כל המילים ברשימה קשורות אליה, ולכן רוב האנשים "זוכרים" אותה, ולפעמים אפילו בביטחון מלא.</p>
+        <p>המוח לא שומר כל מילה בנפרד. הוא שומר את <b>המשמעות</b> ("זאת רשימה על שינה"), ובזמן השליפה <b>משחזר</b> את הפרטים לפי המשמעות. מה שמתאים, נראה לו מוכר. זה בדיוק כמו בכתם העיוור: המוח משלים את מה שסביר, גם כשהוא לא היה שם.</p>
+      </details>
+    </div>
+    <div class="rx-stage">
+      <div class="rx-row">
+        <span class="lbl">רשימה</span>
+        <div class="seg" id="mm-drm-list">
+          <button data-l="0" class="active">רשימה א׳</button>
+          <button data-l="1">רשימה ב׳</button>
+        </div>
+      </div>
+      <div class="mm-flash" id="mm-drm-flash">מוכנים?</div>
+      <div class="vs-answers" id="mm-drm-answers"></div>
+      <div class="rx-row"><button class="btn btn-main" id="mm-drm-go">▶ התחלה</button></div>
+      <div class="rx-msg" id="mm-drm-msg">לחצו "התחלה" כשכולם מסתכלים על המסך.</div>
+    </div>
+  </section>
+  </div>
+
+  <div class="rx-page" data-page="work" hidden>
+
+  <section class="rx-block" id="mm-span">
+    <div class="rx-text">
+      <h2>🔢 כמה ספרות אפשר להחזיק בראש?</h2>
+      <p><b>זיכרון עבודה</b> הוא ה"פתקית" של המוח: המקום שבו מחזיקים משהו לכמה שניות, כמו מספר טלפון עד שמקלידים אותו. יש בו מקום מעט מאוד.</p>
+      <ol>
+        <li>על המסך יופיעו ספרות, אחת אחרי השנייה.</li>
+        <li>כשהן נגמרות, הקלידו את כולן לפי הסדר.</li>
+        <li>בכל הצלחה הרשימה מתארכת בספרה. אחרי שתי טעויות באותו אורך, הניסוי נגמר.</li>
+      </ol>
+      <details><summary>מה גילינו?</summary>
+        <p>אצל רוב האנשים הטווח הוא <b>5 עד 9 ספרות</b>. כבר ב־1956 חוקר בשם ג׳ורג׳ מילר כתב על "המספר הקסום 7, פלוס־מינוס 2". מחקרים חדשים יותר מראים שבלי טריקים אנחנו מחזיקים בערך <b>4 "יחידות"</b>. ואיך מגיעים ל־7? לפעמים משתמשים בטריק בלי לשים לב: מחלקים לקבוצות (המשך בניסוי הבא).</p>
+      </details>
+    </div>
+    <div class="rx-stage">
+      <div class="mm-flash" id="mm-span-flash">?</div>
+      <div class="rx-row">
+        <input class="mm-input" id="mm-span-in" inputmode="numeric" autocomplete="off" placeholder="הקלידו את הספרות" disabled>
+        <button class="small-btn" id="mm-span-ok" disabled>✓ בדיקה</button>
+      </div>
+      <div class="rx-row"><button class="btn btn-main" id="mm-span-go">▶ התחלה</button></div>
+      <div class="rx-msg" id="mm-span-msg">מתחילים ב־3 ספרות.</div>
+    </div>
+  </section>
+
+  <section class="rx-block" id="mm-chunk">
+    <div class="rx-text">
+      <h2>🧩 הטריק: לחלק לקבוצות</h2>
+      <p>יופיעו שתי שורות של 12 אותיות, כל אחת ל־5 שניות. אחרי כל שורה, כתבו את האותיות שזכרתם, לפי הסדר.</p>
+      <details><summary>למה השורה השנייה קלה כל כך?</summary>
+        <p>בשורה הראשונה יש 12 אותיות בודדות: הרבה יותר מ־4 יחידות. בשורה השנייה אותן 12 אותיות יוצרות <b>מילים מוכרות</b>, ואז צריך לזכור רק 4 "יחידות". זה נקרא <b>קיבוץ</b> (chunking). בגלל זה מספר טלפון כתוב בקבוצות: 054־812־3976 קל יותר מ־0548123976. שחקני שחמט מומחים זוכרים לוח שלם כי הם רואים "תבניות", לא כלים בודדים.</p>
+      </details>
+    </div>
+    <div class="rx-stage">
+      <div class="mm-flash mm-letters" id="mm-chunk-flash">?</div>
+      <div class="rx-row">
+        <input class="mm-input" id="mm-chunk-in" autocomplete="off" placeholder="האותיות שזכרתם" disabled>
+        <button class="small-btn" id="mm-chunk-ok" disabled>✓ בדיקה</button>
+      </div>
+      <div class="rx-row"><button class="btn btn-main" id="mm-chunk-go">▶ שורה 1</button></div>
+      <div class="rt-bars" id="mm-chunk-bars"></div>
+      <div class="rx-msg" id="mm-chunk-msg">לחצו כדי להציג את השורה הראשונה.</div>
+    </div>
+  </section>
+  </div>
+
+  <div class="rx-page" data-page="brain" hidden>
+
+  <section class="rx-block wide">
+    <div class="rx-text">
+      <h2>🗂️ שלוש תחנות של זיכרון</h2>
+      <div class="bl-flow">
+        <span>👀 זיכרון חושי<small>שבריר שנייה</small></span><i aria-hidden="true"></i><span>📝 זיכרון עבודה<small>כמה שניות, 4–7 פריטים</small></span><i aria-hidden="true"></i><span>📚 זיכרון ארוך טווח<small>שנים, בלי הגבלה ידועה</small></span>
+      </div>
+      <p class="mm-flow-note">מהחושים לזיכרון העבודה עוברים רק דברים שאנחנו <b>שמים אליהם לב</b>. מזיכרון העבודה לטווח הארוך עוברים דברים שחוזרים עליהם, שיש להם <b>משמעות</b>, או שמעוררים <b>רגש</b>.</p>
+      <h4>הסוגים של הזיכרון ארוך הטווח</h4>
+      <div class="mm-types">
+        <div style="--c:#0e7490"><b>🎂 אירועים</b><span>"מה עשיתי ביום ההולדת". זיכרון "אפיזודי".</span><em>היפוקמפוס ← קליפת המוח</em></div>
+        <div style="--c:#7c3aed"><b>🌍 עובדות</b><span>"פריז היא בירת צרפת". זיכרון "סמנטי".</span><em>היפוקמפוס ← קליפת המוח</em></div>
+        <div style="--c:#d97706"><b>🚲 מיומנויות</b><span>לרכוב על אופניים, להקליד. זוכרים "בידיים", בלי מילים.</span><em>המוח הקטן והגרעינים הבסיסיים</em></div>
+        <div style="--c:#dc2626"><b>😱 רגשות</b><span>למה זוכרים טוב דווקא רגעים מפחידים או מרגשים.</span><em>האמיגדלה</em></div>
+      </div>
+      <p class="rx-note">את ההיפוקמפוס, האמיגדלה, המוח הקטן והגרעינים הבסיסיים אפשר לראות ב<a href="#brain">אטלס המוח</a> (בקבוצה "מבנים עמוקים").</p>
+    </div>
+  </section>
+
+  <section class="rx-block" id="mm-hm">
+    <div class="rx-text">
+      <h2>🕵️ המקרה של ה.מ.</h2>
+      <p><b>1953.</b> הנרי מולייסון, בן 27, סובל מהתקפי אפילפסיה קשים. המנתח מוציא מהמוח שלו את <b>שני ההיפוקמפוסים</b>. ההתקפים כמעט נעלמים, אבל משהו אחר קורה: מהיום הזה <b>הנרי לא מצליח לזכור שום דבר חדש</b>. הוא יכול לפגוש את הרופאה שלו כל יום במשך שנים, ובכל פעם להציג את עצמו מחדש.</p>
+      <p>הוא חי עוד 55 שנים, ובזכותו גילינו איך הזיכרון בנוי. במחקרים קראו לו רק "ה.מ.".</p>
+      <h4>מה הוא עדיין יכול לעשות? נחשו, ואז הפכו את הכרטיס.</h4>
+    </div>
+    <div class="rx-stage">
+      <div class="rx-tip" style="margin:0"><b>הרמז הגדול:</b> אם חלק מסוים במוח נפגע, ויכולת אחת נעלמה ואחרת נשארה, כנראה שהן עובדות <b>במקומות שונים</b>.</div>
+      <p class="rx-note">ההיפוקמפוס לא "מחסן" של זיכרונות. הוא דומה יותר ל"מדפסת": הוא כותב זיכרונות חדשים, שנשמרים בהמשך בקליפת המוח.</p>
+    </div>
+    <div class="quiz class-mode mm-cards" id="mm-hm-cards"></div>
+  </section>
+  </div>
+
+  <div class="rx-page" data-page="lab" hidden>
+
+  <section class="rx-block" id="mm-serial">
+    <div class="rx-text">
+      <h2>1️⃣ רשימת 15 המילים <small>כל הכיתה</small></h2>
+      <ol>
+        <li>על המסך יופיעו 15 מילים, אחת כל שתי שניות.</li>
+        <li>כשהרשימה נגמרת, כל אחד כותב <b>על דף</b> את כל המילים שהוא זוכר, בכל סדר, דקה אחת.</li>
+        <li>עכשיו סופרים: כמה תלמידים זכרו את המילה הראשונה? את השנייה? ... המורה מקיש את המספרים בטבלה, והגרף נבנה.</li>
+      </ol>
+      <p class="rx-note">אפשר גם לבד: הקלידו את המילים בתיבה, והאתר יבדוק.</p>
+      <details><summary>איך הגרף נראה, ולמה?</summary>
+        <p>כמעט תמיד הגרף נראה כמו <b>U</b>: זוכרים טוב את <b>ההתחלה</b> ואת <b>הסוף</b>, ופחות את האמצע.</p>
+        <ul>
+          <li><b>ההתחלה:</b> על המילים הראשונות הספקנו לחזור בראש כמה פעמים, אז הן עברו לזיכרון ארוך הטווח.</li>
+          <li><b>הסוף:</b> המילים האחרונות עוד "יושבות" בזיכרון העבודה כשמתחילים לכתוב.</li>
+          <li><b>האמצע:</b> לא היה זמן לחזור עליהן, וזיכרון העבודה כבר התמלא. נסו שוב, אבל עם הפסקה של 30 שניות לפני הכתיבה: הסוף של ה־U ייעלם!</li>
+        </ul>
+      </details>
+    </div>
+    <div class="rx-stage">
+      <div class="mm-flash" id="mm-serial-flash">15 מילים</div>
+      <div class="rx-row"><button class="btn btn-main" id="mm-serial-go">▶ הצגת הרשימה</button><button class="small-btn" id="mm-serial-show">📋 הראו את הרשימה</button></div>
+      <textarea class="mm-recall" id="mm-serial-in" rows="3" placeholder="לבד? הקלידו כאן את המילים שזכרתם, מופרדות ברווח" disabled></textarea>
+      <div class="rx-row"><button class="small-btn" id="mm-serial-ok" disabled>✓ בדיקה</button></div>
+      <h4 style="margin:4px 0 0">כמה זכרו כל מילה? (המורה מקיש, או בדיקה אוטומטית)</h4>
+      <div class="mm-tally" id="mm-serial-tally"></div>
+      <svg class="scene" id="mm-serial-chart" viewBox="0 0 600 220" role="img" aria-label="גרף: כמה פעמים נזכרה כל מילה לפי המיקום שלה ברשימה"></svg>
+      <div class="rx-row"><button class="small-btn" id="mm-serial-clear">🧹 ניקוי הגרף</button></div>
+      <div class="rx-msg" id="mm-serial-msg">לחצו "הצגת הרשימה" כשכולם מוכנים, עם דף ועט.</div>
+    </div>
+  </section>
+
+  <section class="rx-block" id="mm-mirror">
+    <div class="rx-text">
+      <h2>2️⃣ ציור במראה <small>בזוגות, כמו ה.מ.</small></h2>
+      <p>זה הניסוי שגילה משהו מדהים על ה.מ.: הוא השתפר ממש כמו כולם, ובכל פעם הצהיר שהוא <b>מעולם לא עשה את זה</b>.</p>
+      <ol>
+        <li>על המסך יש כוכב עם מסלול. העט שלכם <b>הפוך</b>: כשמזיזים ימינה, הוא זז שמאלה.</li>
+        <li>לחצו על הנקודה הירוקה, והחזיקו לחוץ. עברו על כל המסלול, עד שחוזרים לנקודה.</li>
+        <li>נסו 4–5 פעמים, ושימו לב לזמן ולמספר היציאות מהמסלול.</li>
+      </ol>
+      <details><summary>מה זה מראה?</summary>
+        <p>בכל ניסיון אתם משתפרים, גם בלי "להבין" איך. זה <b>זיכרון מיומנות</b>, והוא לא צריך את ההיפוקמפוס. הוא נשמר במוח הקטן ובגרעינים הבסיסיים. בגלל זה ה.מ. השתפר מיום ליום, למרות שלא זכר שתרגל בכלל.</p>
+      </details>
+    </div>
+    <div class="rx-stage">
+      <canvas id="mm-mirror-canvas" width="600" height="480" aria-label="כוכב עם מסלול לציור במראה"></canvas>
+      <div class="rx-row">
+        <span class="rx-clock" id="mm-mirror-time" style="font-size:18px;min-width:auto">0.0 ש׳</span>
+        <span class="lbl" id="mm-mirror-err">יציאות: 0</span>
+        <button class="small-btn" id="mm-mirror-reset">↺ ניסיון חדש</button>
+      </div>
+      <div class="rt-bars" id="mm-mirror-bars"></div>
+      <div class="rx-msg" id="mm-mirror-msg">לחצו על הנקודה הירוקה והתחילו לצייר.</div>
+    </div>
+  </section>
+
+  <section class="rx-block" id="mm-palace">
+    <div class="rx-text">
+      <h2>3️⃣ ארמון הזיכרון <small>הטריק של אלופי הזיכרון</small></h2>
+      <p>שני סבבים של 10 מילים, 40 שניות לכל אחד. בסבב הראשון סתם מנסים לזכור. בסבב השני משתמשים בשיטה:</p>
+      <ol>
+        <li>חשבו על <b>מסלול שאתם מכירים מצוין</b>: מהדלת של הבית, דרך המסדרון, למטבח...</li>
+        <li>"הניחו" כל מילה בתחנה אחרת במסלול, בתמונה <b>מוזרה ומוגזמת</b>: פיל שחוסם את הדלת, פיצה ענקית על הספה...</li>
+        <li>כשנזכרים, פשוט "הולכים" במסלול בדמיון ואוספים את המילים.</li>
+      </ol>
+      <details><summary>למה זה עובד?</summary>
+        <p>המוח מעולה בזכירת <b>מקומות</b> ו<b>תמונות</b> (גם הם עוברים דרך ההיפוקמפוס), וגרוע בזכירת רשימות של מילים. השיטה "מתרגמת" רשימה לטיול בתוך מקום מוכר. כך עשו כבר נואמים ביוון העתיקה, וכך עושים היום אלופי עולם בזיכרון.</p>
+      </details>
+    </div>
+    <div class="rx-stage">
+      <div class="seg" id="mm-palace-round">
+        <button data-r="0" class="active">סבב 1: בלי שיטה</button>
+        <button data-r="1">סבב 2: עם ארמון</button>
+      </div>
+      <div class="mm-words" id="mm-palace-words"></div>
+      <div class="rx-row"><button class="btn btn-main" id="mm-palace-go">▶ 40 שניות</button><span class="rx-clock" id="mm-palace-time" style="font-size:18px;min-width:auto"></span></div>
+      <textarea class="mm-recall" id="mm-palace-in" rows="3" placeholder="הקלידו את המילים שזכרתם, מופרדות ברווח" disabled></textarea>
+      <div class="rx-row"><button class="small-btn" id="mm-palace-ok" disabled>✓ בדיקה</button></div>
+      <div class="rt-bars" id="mm-palace-bars"></div>
+      <div class="rx-msg" id="mm-palace-msg">בחרו סבב ולחצו "40 שניות".</div>
+    </div>
+  </section>
+  </div>
+
+  <div class="rx-page" data-page="study" hidden>
+
+  <section class="rx-block" id="mm-curve">
+    <div class="rx-text">
+      <h2>📉 עקומת השכחה</h2>
+      <p>ב־1885 הרמן אבינגהאוס שינן רשימות של הברות חסרות משמעות ובדק כמה הוא זוכר אחרי שעות וימים. התגלית: <b>שוכחים מהר מאוד בהתחלה</b>, ואחר כך לאט.</p>
+      <p>אבל כל <b>חזרה</b> מחזירה את הזיכרון למעלה, והשכחה אחריה איטית יותר. הוסיפו חזרות בימים שונים, וראו מה נשאר אחרי חודש.</p>
+      <div class="rx-tip"><b>השורה התחתונה:</b> עדיף ללמוד 4 פעמים של רבע שעה בימים שונים, מאשר שעה אחת בלילה שלפני המבחן.</div>
+    </div>
+    <div class="rx-stage">
+      <svg class="scene" id="mm-curve-svg" viewBox="0 0 600 300" role="img" aria-label="עקומת השכחה עם חזרות"></svg>
+      <div class="rx-row mm-days" id="mm-curve-days"></div>
+      <div class="rx-msg" id="mm-curve-msg"></div>
+    </div>
+  </section>
+
+  <section class="rx-block wide">
+    <div class="rx-text">
+      <h2>📚 איך לומדים למבחן, לפי המדע</h2>
+    </div>
+    <div class="baby-grid mm-tips">
+      <article class="baby-card"><h3>✍️ לשלוף, לא לקרוא שוב</h3><p>סגרו את המחברת ונסו לכתוב מה אתם זוכרים, או פתרו שאלות. כל <b>שליפה</b> מחזקת את הזיכרון הרבה יותר מעוד קריאה. קריאה חוזרת יוצרת תחושה ש"אני יודע", אבל זו תחושה של היכרות, לא של זיכרון.</p></article>
+      <article class="baby-card"><h3>📅 לפזר על כמה ימים</h3><p>חזרות במרווחים (היום, מחר, עוד 3 ימים, עוד שבוע) מנצחות "שינון מרוכז". בדיוק כמו בעקומת השכחה.</p></article>
+      <article class="baby-card"><h3>😴 לישון</h3><p>בזמן השינה ההיפוקמפוס "משדר מחדש" את מה שלמדנו, והזיכרונות מתקבעים בקליפת המוח. לילה לבן לפני מבחן פוגע בדיוק בזה.</p></article>
+      <article class="baby-card"><h3>🗣️ ללמד חבר</h3><p>כדי להסביר צריך לשלוף ולסדר את החומר. אם נתקעתם בהסבר, מצאתם בדיוק את מה שעוד לא יודעים.</p></article>
+      <article class="baby-card"><h3>🖼️ מילים + תמונה</h3><p>ציירו תרשים, טבלה או ציור קטן ליד ההסבר. שני "מסלולים" לאותו מידע מקלים לשלוף אותו.</p></article>
+      <article class="baby-card"><h3>📵 בלי הסחות</h3><p>זיכרון העבודה קטן. כל הודעה בטלפון תופסת בו מקום, והחומר "נופל" לפני שהגיע לזיכרון ארוך הטווח.</p></article>
+    </div>
+  </section>
+  </div>
+
+  <div class="rx-page" data-page="quiz" hidden>
+  <section class="rx-block wide">
+    <div class="rx-text">
+      <h2>🃏 מיתוס או אמת?</h2>
+      <p>קראו את המשפט, הצביעו "מיתוס" או "אמת", ואז לחצו על הכרטיס.</p>
+    </div>
+    <div class="quiz class-mode mm-cards" id="mm-quiz"></div>
+  </section>
+  </div>
+
+  <div class="rx-pager" id="mm-pager"></div>
+
+  <div class="credit">
+    ניסוי המילים מבוסס על Roediger &amp; McDermott (1995). המקרה של ה.מ. (Henry Molaison, 1926–2008) ומבחן הציור במראה: Brenda Milner. עקומת השכחה: Hermann Ebbinghaus (1885), בהדמיה מפושטת. כל האיורים וההדמיות נבנו במיוחד לעמוד הזה, והמספרים בהם הם הערכות לצורך המחשה.
+  </div>
+</main>
+
 <script>
 // ─────────────────────── Colors ───────────────────────
 // One clear, typical shade per color — nobody should have to wonder
@@ -2772,15 +3106,16 @@ function toggleFullscreen() {
 }
 
 // ─────────────────────── Sections ───────────────────────
-// Bump when brain.js, reflexes.js, vision.js, balance.js or ear3d.js change, so browsers never pair a new page with a cached old script
-const ASSET_VERSION = '2026-11-26g';
-const SECTIONS = ['stroop', 'brain', 'reflex', 'vision', 'balance'];
-const HASHES = { stroop: '#', brain: '#brain', reflex: '#reflexes', vision: '#vision', balance: '#balance' };
+// Bump when brain.js, reflexes.js, vision.js, balance.js, ear3d.js or memory.js change, so browsers never pair a new page with a cached old script
+const ASSET_VERSION = '2026-12-14a';
+const SECTIONS = ['stroop', 'brain', 'reflex', 'vision', 'balance', 'memory'];
+const HASHES = { stroop: '#', brain: '#brain', reflex: '#reflexes', vision: '#vision', balance: '#balance', memory: '#memory' };
 let section = 'stroop';
 let brainLoaded = false;
 let reflexLoaded = false;
 let visionLoaded = false;
 let balanceLoaded = false;
+let memoryLoaded = false;
 
 function showSection(name) {
   section = name;
@@ -2790,7 +3125,8 @@ function showSection(name) {
   }
   document.getElementById('section-stroop-hint').hidden = name !== 'stroop';
   const keep = (name === 'reflex' && location.hash.startsWith('#reflexes')) || (name === 'vision' && location.hash.startsWith('#vision'))
-    || (name === 'balance' && location.hash.startsWith('#balance'));
+    || (name === 'balance' && location.hash.startsWith('#balance'))
+    || (name === 'memory' && location.hash.startsWith('#memory'));
   history.replaceState(null, '', keep ? location.hash : HASHES[name]);
   if (name !== 'stroop' && running) doStartStop();
   if (name === 'brain' && !brainLoaded) {
@@ -2814,6 +3150,10 @@ function showSection(name) {
     balanceLoaded = true;
     import('./balance.js?v=' + ASSET_VERSION).then(m => m.initBalance()).catch(err => console.error(err));
   }
+  if (name === 'memory' && !memoryLoaded) {
+    memoryLoaded = true;
+    import('./memory.js?v=' + ASSET_VERSION).then(m => m.initMemory()).catch(err => console.error(err));
+  }
 }
 
 function sectionFromHash() {
@@ -2821,6 +3161,7 @@ function sectionFromHash() {
   if (location.hash.startsWith('#reflexes')) return 'reflex';
   if (location.hash.startsWith('#vision')) return 'vision';
   if (location.hash.startsWith('#balance')) return 'balance';
+  if (location.hash.startsWith('#memory')) return 'memory';
   return 'stroop';
 }
 
