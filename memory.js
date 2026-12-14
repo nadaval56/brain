@@ -57,6 +57,19 @@ function bars(box, rows, max, unit = '') {
     <div class="rt-bar ${cls || 'you'}"><span>${name}</span><div class="track"><div class="fill" style="width:${max ? clamp((v / max) * 100, 0, 100) : 0}%"></div></div><span class="val">${v == null ? '–' : v + unit}</span></div>`).join('');
 }
 
+// "Get ready" before a test, drawn small and in a ring so it is never mistaken for test content.
+// Resolves false if the run was cancelled meanwhile.
+async function countdown(flash, alive) {
+  for (const n of [3, 2, 1]) {
+    flash.innerHTML = `<span class="mm-count"><small>מתחילים בעוד</small><b>${n}</b></span>`;
+    await sleep(800);
+    if (!alive()) return false;
+  }
+  flash.textContent = '';
+  await sleep(300);
+  return alive();
+}
+
 const isVisible = () => !$('section-memory').hidden;
 const onScreen = node => isVisible() && !node.closest('.rx-page').hidden;
 
@@ -165,7 +178,7 @@ function initDRM() {
     why.hidden = true;
     answers.innerHTML = '';
     say(msg, 'הסתכלו ונסו לזכור...');
-    for (const n of ['3', '2', '1']) { flash.textContent = n; await sleep(700); if (my !== run) return; }
+    if (!(await countdown(flash, () => my === run))) return;
     for (const w of L.words) {
       flash.textContent = w; await sleep(1500);
       flash.textContent = ''; await sleep(250);
@@ -210,7 +223,7 @@ function initSpan() {
       digits += d;
     }
     say(msg, `${len} ספרות. הסתכלו...`);
-    for (const n of ['3', '2', '1']) { flash.textContent = n; await sleep(500); if (my !== run) return; }
+    if (!(await countdown(flash, () => my === run))) return;
     for (const d of digits) {
       flash.textContent = d; await sleep(900);
       flash.textContent = ''; await sleep(200);
@@ -329,7 +342,7 @@ function initSerial() {
     const my = ++run;
     go.disabled = true; input.disabled = true; ok.disabled = true;
     say(msg, 'הסתכלו ונסו לזכור. בלי לכתוב עד הסוף!');
-    for (const n of ['3', '2', '1']) { flash.textContent = n; await sleep(700); if (my !== run) return; }
+    if (!(await countdown(flash, () => my === run))) return;
     for (const w of SERIAL[list]) {
       flash.textContent = w; await sleep(1700);
       flash.textContent = ''; await sleep(300);
