@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>המוח · מעבדת מדעי המוח</title>
-<meta name="description" content="ניסויים והדמיות במדעי המוח לכיתה: מבחן סטרופ, אטלס מוח תלת־ממדי, רפלקסים, ראייה (הכתם העיוור, ראייה היקפית ואשליות), שיווי משקל וזיכרון.">
+<meta name="description" content="ניסויים והדמיות במדעי המוח לכיתה: מבחן סטרופ, אטלס מוח תלת־ממדי, רפלקסים, ראייה (הכתם העיוור, ראייה היקפית ואשליות), שיווי משקל, זיכרון ושבץ מוחי.">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -882,6 +882,58 @@
     .mm-types { grid-template-columns: 1fr; }
   }
 
+  /* ── Stroke ── */
+  .st-head h2 { margin-bottom: 4px; }
+  .st-head p { max-width: 980px; }
+  .st-sim { gap: 14px !important; }
+  .st-map { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .st-panel { margin: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+  .st-panel figcaption { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-align: center; }
+  .st-panel svg, .st-stage { display: block; width: 100%; height: auto; }
+  .st-stage { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; }
+  .st-tube-out { fill: none; stroke: #450a0a; stroke-linecap: round; transition: stroke 0.2s; }
+  .st-tube { fill: none; stroke: #dc2626; stroke-linecap: round; transition: stroke 0.4s; }
+  .st-tube.collateral { stroke: #f59e0b; }
+  .st-tube.dry { stroke: #64748b; }
+  .st-tube-dead { fill: none; stroke: #64748b; stroke-linecap: butt; }
+  .st-hit { fill: none; stroke: transparent; stroke-width: 24; cursor: pointer; pointer-events: stroke; }
+  .st-artery:hover .st-tube-out { stroke: #facc15; }
+  .st-zone { stroke: #fff; stroke-width: 1.5; transition: fill 0.5s; }
+  .st-zone.lost { animation: st-pulse 1.6s ease-in-out infinite; }
+  @keyframes st-pulse { 50% { opacity: 0.72; } }
+  .rx svg text.st-zone-lbl { font-size: 13px; font-weight: 700; fill: #0f172a; paint-order: stroke; stroke: rgba(255,255,255,0.7); stroke-width: 3px; }
+  .rx svg text.st-lbl-muted { font-size: 11px; font-weight: 700; fill: #475569; paint-order: stroke; stroke: rgba(255,255,255,0.85); stroke-width: 3px; }
+  .rx svg text.st-side-lbl { font-size: 13px; font-weight: 800; fill: var(--accent); direction: ltr; }
+  .st-status { font-size: 15px; line-height: 1.65; color: var(--text-2); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; min-height: 46px; }
+  .st-status.good { border-color: #16a34a; }
+  .st-status.warn { border-color: #f59e0b; }
+  .st-status.bad { border-color: #dc2626; }
+  .st-status ul { padding-inline-start: 18px; margin: 4px 0; }
+  .st-status li { font-size: 14px; }
+  .st-status p { margin-top: 4px; }
+  .st-status b { color: var(--text); }
+  .st-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-inline-end: 6px; }
+  .st-clock { font-size: 15px; color: #b91c1c !important; }
+  body.dark .st-clock { color: #f87171 !important; }
+  .st-steps { display: flex; flex-wrap: wrap; gap: 6px; }
+  .st-steps span { font-size: 13px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); transition: all 0.3s; }
+  .st-steps span.done { color: var(--text-2); }
+  .st-steps span.now { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .st-two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .st-side { display: flex; flex-direction: column; gap: 12px; }
+  .st-legend { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-2); align-items: center; }
+  .st-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--c); margin-inline-end: 5px; vertical-align: -1px; }
+  .st-legend-col { flex-direction: column; align-items: flex-start; }
+  .st-check { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+  .st-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .st-h4 { margin: 4px 0 -6px !important; }
+  #st-af-ecg { width: 100%; height: auto; display: block; background: #0b1120; border-radius: 10px; }
+  .st-cath { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 12px; align-items: stretch; }
+  @media (max-width: 900px) {
+    .st-map, .st-two { grid-template-columns: 1fr; }
+    .st-cath { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); }
+  }
+
   @media (max-width: 1000px) {
     .toolbar { grid-template-columns: 1fr; justify-items: center; text-align: center; }
     .controls { justify-content: center; }
@@ -925,6 +977,7 @@
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-balance" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.5"/><ellipse cx="12" cy="12" rx="3.5" ry="9"/></symbol>
   <symbol id="i-memory" viewBox="0 0 24 24"><path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.6V16h6v-.1c0-.6.3-1.2.8-1.6A6.5 6.5 0 0 0 12 2.5z"/></symbol>
+  <symbol id="i-stroke" viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10.2A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7 2.8C19 16.6 12 21 12 21z"/><path d="M8.5 12.5h2l1-2 1.5 4 1-2h1.5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 </svg>
 
@@ -943,6 +996,7 @@
     <button class="section-tab" id="sec-tab-vision" onclick="showSection('vision')"><svg class="icon"><use href="#i-eye"/></svg>ראייה</button>
     <button class="section-tab" id="sec-tab-balance" onclick="showSection('balance')"><svg class="icon"><use href="#i-balance"/></svg>שיווי משקל</button>
     <button class="section-tab" id="sec-tab-memory" onclick="showSection('memory')"><svg class="icon"><use href="#i-memory"/></svg>זיכרון</button>
+    <button class="section-tab" id="sec-tab-stroke" onclick="showSection('stroke')"><svg class="icon"><use href="#i-stroke"/></svg>שבץ מוחי</button>
   </nav>
   <div class="top-actions">
     <button class="icon-btn" onclick="toggleFullscreen()" title="מסך מלא (F)" aria-label="מסך מלא"><svg class="icon"><use href="#i-expand"/></svg></button>
@@ -2933,6 +2987,194 @@
   </div>
 </main>
 
+<main class="section rx st" id="section-stroke" hidden>
+
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">שבץ מוחי · סימולציות</div>
+      <h1 class="page-title">כשהדם לא מגיע למוח</h1>
+      <p class="lead">שש סימולציות לשיעור: איך הדם מגיע למוח, מה חוסם אותו, מה קורה כשעורק נקרע, ואיך שולפים קריש.</p>
+    </div>
+  </div>
+
+  <nav class="rx-tabs" id="st-tabs" aria-label="הסימולציות">
+    <button data-page="map">🗺️ מפת העורקים</button>
+    <button data-page="plaque">🧱 רובד שנקרע</button>
+    <button data-page="afib">💓 תסחיף מהלב</button>
+    <button data-page="pfo">🕳️ תסחיף פרדוקסלי</button>
+    <button data-page="bleed">🩸 שבץ דימומי</button>
+    <button data-page="cath">🪝 צנתור מוחי</button>
+  </nav>
+
+  <!-- ───── 1. Circle of Willis ───── -->
+  <div class="rx-page" data-page="map">
+  <section class="rx-block wide st-sim">
+    <div class="st-head">
+      <h2>🗺️ מפת העורקים</h2>
+      <p><b>לחצו על עורק כדי לחסום אותו</b> (לחיצה נוספת פותחת). צפו לאן הדם ממשיך, ואיזה אזור במוח נשאר בלי דם.</p>
+    </div>
+    <div class="st-map">
+      <figure class="st-panel">
+        <figcaption>כלי הדם של המוח · מבט מלמעלה, האף למעלה</figcaption>
+        <svg class="scene" id="st-map-svg" viewBox="0 0 520 470" role="img" aria-label="מעגל וויליס ועורקי המוח. לחיצה על עורק חוסמת אותו"></svg>
+      </figure>
+      <figure class="st-panel">
+        <figcaption>המוח · מבט מלמעלה</figcaption>
+        <svg class="scene" id="st-brain-svg" viewBox="0 0 360 470" role="img" aria-label="אזורי המוח שכל עורק מספק"></svg>
+      </figure>
+    </div>
+    <div class="rx-row st-presets">
+      <span class="lbl">נסו:</span>
+      <button class="small-btn" data-preset="mca">עורק המוח האמצעי השמאלי</button>
+      <button class="small-btn" data-preset="ica">עורק התרדמה השמאלי בצוואר</button>
+      <button class="small-btn" data-preset="ica2">שני עורקי התרדמה</button>
+      <button class="small-btn" data-preset="bas">העורק הבזילרי</button>
+      <button class="small-btn" data-preset="none">↺ הכול פתוח</button>
+    </div>
+    <div class="st-status" id="st-map-status"></div>
+  </section>
+  </div>
+
+  <!-- ───── 2. Plaque rupture ───── -->
+  <div class="rx-page" data-page="plaque" hidden>
+  <section class="rx-block wide st-sim">
+    <div class="st-head">
+      <h2>🧱 רובד שנקרע</h2>
+      <p>עורק עם רובד שומני בדופן. עקבו שלב אחרי שלב: הרובד נקרע, טסיות נצמדות, קריש גדל, עד שהזרימה נעצרת.</p>
+    </div>
+    <div class="st-steps" id="st-plq-steps"></div>
+    <svg class="scene st-stage" id="st-plq-svg" viewBox="0 0 800 330" role="img" aria-label="חתך לאורך עורק עם רובד, קרע וקריש"></svg>
+    <div class="rx-row">
+      <button class="btn btn-main" id="st-plq-play">▶ הפעלה</button>
+      <button class="small-btn" id="st-plq-next">השלב הבא ←</button>
+      <button class="small-btn" id="st-plq-emb" disabled>💥 חתיכה ניתקת</button>
+      <button class="small-btn" id="st-plq-reset">↺ מההתחלה</button>
+      <span class="st-legend"><i style="--c:#ef4444"></i>תאי דם אדומים <i style="--c:#a855f7"></i>טסיות <i style="--c:#fde68a"></i>רובד שומני</span>
+    </div>
+    <div class="st-status" id="st-plq-status"></div>
+  </section>
+  </div>
+
+  <!-- ───── 3. Cardioembolism (AF) ───── -->
+  <div class="rx-page" data-page="afib" hidden>
+  <section class="rx-block wide st-sim">
+    <div class="st-head">
+      <h2>💓 תסחיף מהלב</h2>
+      <p>בפרפור פרוזדורים העליות רק "רועדות" במקום להתכווץ. הדם עומד בכיס קטן בעלייה השמאלית, נוצר קריש, והוא יכול לעלות למוח.</p>
+    </div>
+    <div class="st-two">
+      <svg class="scene st-stage" id="st-af-svg" viewBox="0 0 600 560" role="img" aria-label="לב, אבי העורקים, עורק התרדמה ומוח"></svg>
+      <div class="st-side">
+        <div class="rx-row">
+          <span class="lbl">קצב הלב</span>
+          <div class="seg" id="st-af-rhythm">
+            <button data-r="sinus" class="active">❤️ תקין</button>
+            <button data-r="af">⚡ פרפור פרוזדורים</button>
+          </div>
+        </div>
+        <canvas id="st-af-ecg" width="640" height="150" aria-label="אק״ג"></canvas>
+        <label class="st-check"><input type="checkbox" id="st-af-drug"> 💊 תרופה נוגדת קרישה</label>
+        <div class="rx-row">
+          <button class="small-btn" id="st-af-reset">↺ מההתחלה</button>
+        </div>
+        <div class="st-status" id="st-af-status"></div>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <!-- ───── 4. Paradoxical embolism ───── -->
+  <div class="rx-page" data-page="pfo" hidden>
+  <section class="rx-block wide st-sim">
+    <div class="st-head">
+      <h2>🕳️ תסחיף פרדוקסלי</h2>
+      <p>קריש מוורידי הרגל עולה ללב. בדרך כלל הריאות "מסננות" אותו. אבל אם יש חור בין העליות (PFO), הוא יכול לעבור לצד השמאלי, ומשם למוח.</p>
+    </div>
+    <div class="st-two">
+      <svg class="scene st-stage" id="st-pfo-svg" viewBox="0 0 640 600" role="img" aria-label="רגל, לב, ריאות ומוח, עם או בלי חור בין העליות"></svg>
+      <div class="st-side">
+        <div class="rx-row">
+          <span class="lbl">מחיצה בין העליות</span>
+          <div class="seg" id="st-pfo-hole">
+            <button data-h="0" class="active">סגורה</button>
+            <button data-h="1">עם חור (PFO)</button>
+          </div>
+        </div>
+        <div class="rx-row">
+          <button class="btn btn-main" id="st-pfo-go">▶ הקריש משתחרר</button>
+          <button class="small-btn" id="st-pfo-reset">↺ מההתחלה</button>
+        </div>
+        <div class="st-legend st-legend-col">
+          <span><i style="--c:#7c8db5"></i>דם ורידי (חוזר ללב)</span>
+          <span><i style="--c:#ef4444"></i>דם עורקי (אחרי הריאות)</span>
+          <span><i style="--c:#1c0a0a"></i>הקריש</span>
+        </div>
+        <div class="st-status" id="st-pfo-status"></div>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <!-- ───── 5. Hemorrhagic stroke ───── -->
+  <div class="rx-page" data-page="bleed" hidden>
+  <section class="rx-block wide st-sim">
+    <div class="st-head">
+      <h2>🩸 שבץ דימומי (המורגי)</h2>
+      <p>עורק נקרע ודם נשפך לתוך המוח. הגולגולת היא קופסה קשיחה: אין לדם לאן להתרחב, אז הוא לוחץ על המוח.</p>
+    </div>
+    <div class="st-two">
+      <svg class="scene st-stage" id="st-bl-svg" viewBox="0 0 600 470" role="img" aria-label="חתך רוחב של הראש: גולגולת, מוח ודימום שגדל"></svg>
+      <div class="st-side">
+        <div class="rx-row">
+          <button class="btn btn-main" id="st-bl-go">💥 העורק נקרע</button>
+          <button class="small-btn" id="st-bl-stop" disabled>✋ הדימום נעצר</button>
+        </div>
+        <div class="rx-row">
+          <button class="small-btn" id="st-bl-surg" disabled>🩺 ניתוח: מוציאים את הדם</button>
+          <button class="small-btn" id="st-bl-reset">↺ מההתחלה</button>
+        </div>
+        <h4 class="st-h4">הלחץ בתוך הגולגולת</h4>
+        <svg class="scene" id="st-bl-gauge" viewBox="0 0 300 175" role="img" aria-label="מד לחץ"></svg>
+        <svg class="scene" id="st-bl-curve" viewBox="0 0 300 170" role="img" aria-label="גרף: כמות הדם מול הלחץ"></svg>
+        <div class="st-status" id="st-bl-status"></div>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <!-- ───── 6. Thrombectomy ───── -->
+  <div class="rx-page" data-page="cath" hidden>
+  <section class="rx-block wide st-sim">
+    <div class="st-head">
+      <h2>🪝 צנתור מוחי</h2>
+      <p>צנתר נכנס בעורק במפשעה ועולה עד הקריש במוח. סטנט רשת נפתח בתוך הקריש, "תופס" אותו, ונשלף יחד איתו. השוו לצנתור לב, שבו הסטנט נשאר.</p>
+    </div>
+    <div class="rx-row">
+      <div class="seg" id="st-cath-mode">
+        <button data-m="brain" class="active">🧠 מוח: שליפת קריש</button>
+        <button data-m="heart">🫀 לב: בלונית וסטנט</button>
+      </div>
+    </div>
+    <div class="st-steps" id="st-cath-steps"></div>
+    <div class="st-cath">
+      <svg class="scene st-stage" id="st-cath-body" viewBox="0 0 240 480" role="img" aria-label="מסלול הצנתר בגוף"></svg>
+      <svg class="scene st-stage" id="st-cath-svg" viewBox="0 0 720 330" role="img" aria-label="תקריב של העורק בזמן הצנתור"></svg>
+    </div>
+    <div class="rx-row">
+      <button class="btn btn-main" id="st-cath-next">▶ השלב הבא</button>
+      <button class="small-btn" id="st-cath-reset">↺ מההתחלה</button>
+    </div>
+    <div class="st-status" id="st-cath-status"></div>
+  </section>
+  </div>
+
+  <div class="rx-pager" id="st-pager"></div>
+
+  <div class="credit">
+    כל הסימולציות צוירו במיוחד לעמוד הזה. הן סכמטיות: הגדלים, המהירויות והזמנים מוגזמים כדי שיהיה אפשר לראות. שעון תאי העצב לפי Saver, Stroke 2006 (כ־1.9 מיליון תאי עצב בדקה בשבץ איסכמי גדול שלא מטופל). מעגל וויליס שלם קיים רק אצל חלק מהאנשים, ולכן העקיפה בסימולציה היא המקרה הטוב.
+  </div>
+</main>
+
 <script>
 // ─────────────────────── Colors ───────────────────────
 // One clear, typical shade per color — nobody should have to wonder
@@ -3109,16 +3351,17 @@ function toggleFullscreen() {
 }
 
 // ─────────────────────── Sections ───────────────────────
-// Bump when brain.js, reflexes.js, vision.js, balance.js, ear3d.js or memory.js change, so browsers never pair a new page with a cached old script
-const ASSET_VERSION = '2026-12-14b';
-const SECTIONS = ['stroop', 'brain', 'reflex', 'vision', 'balance', 'memory'];
-const HASHES = { stroop: '#', brain: '#brain', reflex: '#reflexes', vision: '#vision', balance: '#balance', memory: '#memory' };
+// Bump when brain.js, reflexes.js, vision.js, balance.js, ear3d.js, memory.js or stroke.js change, so browsers never pair a new page with a cached old script
+const ASSET_VERSION = '2026-12-21a';
+const SECTIONS = ['stroop', 'brain', 'reflex', 'vision', 'balance', 'memory', 'stroke'];
+const HASHES = { stroop: '#', brain: '#brain', reflex: '#reflexes', vision: '#vision', balance: '#balance', memory: '#memory', stroke: '#stroke' };
 let section = 'stroop';
 let brainLoaded = false;
 let reflexLoaded = false;
 let visionLoaded = false;
 let balanceLoaded = false;
 let memoryLoaded = false;
+let strokeLoaded = false;
 
 function showSection(name) {
   section = name;
@@ -3129,7 +3372,8 @@ function showSection(name) {
   document.getElementById('section-stroop-hint').hidden = name !== 'stroop';
   const keep = (name === 'reflex' && location.hash.startsWith('#reflexes')) || (name === 'vision' && location.hash.startsWith('#vision'))
     || (name === 'balance' && location.hash.startsWith('#balance'))
-    || (name === 'memory' && location.hash.startsWith('#memory'));
+    || (name === 'memory' && location.hash.startsWith('#memory'))
+    || (name === 'stroke' && location.hash.startsWith('#stroke'));
   history.replaceState(null, '', keep ? location.hash : HASHES[name]);
   if (name !== 'stroop' && running) doStartStop();
   if (name === 'brain' && !brainLoaded) {
@@ -3157,6 +3401,10 @@ function showSection(name) {
     memoryLoaded = true;
     import('./memory.js?v=' + ASSET_VERSION).then(m => m.initMemory()).catch(err => console.error(err));
   }
+  if (name === 'stroke' && !strokeLoaded) {
+    strokeLoaded = true;
+    import('./stroke.js?v=' + ASSET_VERSION).then(m => m.initStroke()).catch(err => console.error(err));
+  }
 }
 
 function sectionFromHash() {
@@ -3165,6 +3413,7 @@ function sectionFromHash() {
   if (location.hash.startsWith('#vision')) return 'vision';
   if (location.hash.startsWith('#balance')) return 'balance';
   if (location.hash.startsWith('#memory')) return 'memory';
+  if (location.hash.startsWith('#stroke')) return 'stroke';
   return 'stroop';
 }
 
