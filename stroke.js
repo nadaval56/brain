@@ -16,6 +16,10 @@ function el(tag, attrs = {}, parent) {
   if (parent) parent.appendChild(n);
   return n;
 }
+// A ready-made illustration from assets/stroke (credits at the bottom of the page)
+function img(parent, file, x, y, width, height, attrs = {}) {
+  return el('image', { href: `assets/stroke/${file}`, x, y, width, height, preserveAspectRatio: 'none', ...attrs }, parent);
+}
 function txt(parent, x, y, text, attrs = {}) {
   const t = el('text', { x, y, ...attrs }, parent);
   t.textContent = text;
@@ -145,6 +149,27 @@ function neuronClock() {
   };
 }
 
+// Brain folds (sulci) for a drawn brain: the zero line of a smooth wavy field makes a maze
+// of folds, like a real cortex. A fixed seed keeps the pattern the same on every visit.
+function foldsPath(x0, y0, x1, y1, seed, step = 4) {
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const waves = Array.from({ length: 9 }, () => {
+    const ang = rand() * Math.PI, k = (2 * Math.PI) / (34 + rand() * 22);
+    return { kx: k * Math.cos(ang), ky: k * Math.sin(ang), ph: rand() * 6.3, a: 0.6 + rand() * 0.6 };
+  });
+  const field = (x, y) => waves.reduce((v, w) => v + w.a * Math.sin(w.kx * x + w.ky * y + w.ph), 0);
+  let d = '';
+  for (let y = y0; y < y1; y += step) for (let x = x0; x < x1; x += step) {
+    const c = [field(x, y), field(x + step, y), field(x + step, y + step), field(x, y + step)];
+    const cut = [];
+    for (const [i, j, ax, ay, bx, by] of [[0, 1, x, y, x + step, y], [1, 2, x + step, y, x + step, y + step], [3, 2, x, y + step, x + step, y + step], [0, 3, x, y, x, y + step]]) {
+      if ((c[i] > 0) !== (c[j] > 0)) { const f = c[i] / (c[i] - c[j]); cut.push([ax + (bx - ax) * f, ay + (by - ay) * f]); }
+    }
+    for (let k = 0; k + 1 < cut.length; k += 2) d += `M${cut[k][0].toFixed(1)},${cut[k][1].toFixed(1)}L${cut[k + 1][0].toFixed(1)},${cut[k + 1][1].toFixed(1)}`;
+  }
+  return d;
+}
+
 // ─────────────────────── Sub-pages ───────────────────────
 const PAGES = ['map', 'plaque', 'afib', 'pfo', 'bleed'];
 function initPages() {
@@ -207,6 +232,8 @@ function initMap() {
   const svg = $('st-map-svg'), bsvg = $('st-brain-svg'), stat = $('st-map-status');
   const clock = neuronClock();
 
+  // The underside of a real brain behind the arteries (the circle sits right there)
+  img(svg, 'brain-under.webp', 66, 8, 388, 462, { opacity: 0.5 });
   // Orientation and names
   txt(svg, 260, 14, '↑ קדימה (מצח)', { 'text-anchor': 'middle', class: 'small' });
   txt(svg, 12, 40, 'שמאל', { class: 'st-side-lbl', 'text-anchor': 'start' });
@@ -249,16 +276,19 @@ function initMap() {
   // ── The brain from above ──
   const defs = el('defs', {}, bsvg);
   const hatch = el('pattern', { id: 'st-hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-  el('rect', { width: 8, height: 8, fill: '#1e293b' }, hatch);
+  el('rect', { width: 8, height: 8, fill: '#94a3b8' }, hatch);
   el('rect', { width: 3, height: 8, fill: '#334155' }, hatch);
   const clipL = el('clipPath', { id: 'st-hemiL' }, defs);
   el('path', { d: 'M178,18 C90,18 28,95 28,210 C28,320 90,402 178,402 Z' }, clipL);
   const clipR = el('clipPath', { id: 'st-hemiR' }, defs);
   el('path', { d: 'M182,18 C270,18 332,95 332,210 C332,320 270,402 182,402 Z' }, clipR);
+  // Hemispheres in the same drawn style as the other illustrations
+  const HEMI = 'M178,18 C90,18 28,95 28,210 C28,320 90,402 178,402 Z M182,18 C270,18 332,95 332,210 C332,320 270,402 182,402 Z';
+  el('path', { d: HEMI, fill: '#f0e1df' }, bsvg);
   const zones = {};
   function zone(id, d, clip) {
     const g = el('g', { 'clip-path': `url(#${clip})` }, bsvg);
-    zones[id] = el('path', { d, class: 'st-zone' }, g);
+    zones[id] = el('path', { d, class: 'st-zone st-zone-img' }, g);
   }
   zone('tMCA_L', 'M0,0 H180 V420 H0 Z', 'st-hemiL');
   zone('tACA_L', 'M180,10 C150,26 140,80 142,150 C144,220 158,268 180,292 Z', 'st-hemiL');
@@ -266,11 +296,13 @@ function initMap() {
   zone('tMCA_R', 'M180,0 H360 V420 H180 Z', 'st-hemiR');
   zone('tACA_R', 'M180,10 C210,26 220,80 218,150 C216,220 202,268 180,292 Z', 'st-hemiR');
   zone('tPCA_R', 'M180,292 C220,300 280,300 350,252 L350,420 L180,420 Z', 'st-hemiR');
-  el('path', { d: 'M178,18 C90,18 28,95 28,210 C28,320 90,402 178,402 Z M182,18 C270,18 332,95 332,210 C332,320 270,402 182,402 Z', fill: 'none', stroke: '#475569', 'stroke-width': 2.5 }, bsvg);
-  // gyri hints
-  for (const d of ['M60,120 C90,110 110,130 140,120', 'M50,200 C80,190 110,215 140,200', 'M60,290 C90,280 110,300 140,292', 'M300,120 C270,110 250,130 220,120', 'M310,200 C280,190 250,215 220,200', 'M300,290 C270,280 250,300 220,292']) {
-    el('path', { d, fill: 'none', stroke: 'rgba(15,23,42,0.18)', 'stroke-width': 2 }, bsvg);
+  const folds = [foldsPath(24, 14, 182, 406, 11)];
+  for (const [clip, tf] of [['st-hemiL', ''], ['st-hemiR', 'translate(360,0) scale(-1,1)']]) {
+    const g = el('g', { 'clip-path': `url(#${clip})` }, bsvg);
+    const gg = el('g', { transform: tf, fill: 'none', stroke: '#8b5e4f', 'stroke-width': 1.6, 'stroke-linecap': 'round', opacity: 0.7 }, g);
+    for (const d of folds) el('path', { d }, gg);
   }
+  el('path', { d: HEMI, fill: 'none', stroke: '#7c4a3c', 'stroke-width': 2.2 }, bsvg);
   zones.BS = el('rect', { x: 130, y: 412, width: 100, height: 44, rx: 14, class: 'st-zone' }, bsvg);
   txt(bsvg, 180, 439, 'גזע המוח', { 'text-anchor': 'middle', class: 'st-zone-lbl' });
   const zl = (x, y, t) => txt(bsvg, x, y, t, { 'text-anchor': 'middle', class: 'st-zone-lbl' });
@@ -613,51 +645,36 @@ function initAfib() {
   let rhythm = 'sinus', drugOn = false, t = 0, clot = 0, phase = 'idle', embS = 0, ecgX = 0, nextBeat = 0, lastBeat = -1, held = 0;
 
   // ── Brain (side view, facing left) with the middle cerebral artery's area ──
-  el('path', { d: 'M150,120 C140,60 210,25 300,25 C390,25 460,55 462,110 C464,150 430,175 380,178 L330,180 C300,190 260,188 230,175 C180,170 152,152 150,120 Z', fill: '#fbcfe8', stroke: '#9d174d', 'stroke-width': 2.5 }, svg);
-  const zone = el('path', { d: 'M178,118 C185,70 240,52 290,62 C320,70 330,100 318,128 C300,150 250,158 215,150 C192,145 176,135 178,118 Z', class: 'st-zone', style: 'fill:#c084fc' }, svg);
-  for (const d of ['M190,80 C220,70 250,90 280,78', 'M200,165 C240,155 270,172 300,160', 'M340,60 C370,70 400,60 430,80', 'M360,120 C390,110 420,128 450,118']) el('path', { d, fill: 'none', stroke: 'rgba(157,23,77,0.3)', 'stroke-width': 2 }, svg);
-  txt(svg, 300, 18, 'המוח', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
+  img(svg, 'brain-side.webp', 40, 6, 330, 256);
+  // the coloured area is masked by the drawing itself, so it follows the real outline
+  const afMask = el('mask', { id: 'st-af-mask' }, el('defs', {}, svg));
+  img(afMask, 'brain-side.webp', 40, 6, 330, 256);
+  const zone = el('path', { d: 'M60,140 C62,76 140,40 230,44 C292,50 322,90 330,128 C330,168 300,196 250,206 C200,214 150,214 112,200 C80,186 60,168 60,140 Z', class: 'st-zone st-zone-img', style: 'fill:#c084fc', mask: 'url(#st-af-mask)' }, svg);
+  txt(svg, 205, 20, 'המוח', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
 
-  // ── Heart: right side bluish, left side red; the left atrial appendage is the small pouch ──
-  el('path', { d: 'M300,556 C200,520 168,450 176,392 C184,346 232,336 268,350 C286,356 296,364 300,372 C306,362 318,352 338,348 C390,336 440,352 446,396 C452,452 400,522 300,556 Z', fill: '#fee2e2', stroke: '#fca5a5', 'stroke-width': 2 }, svg);
-  const atria = el('g', {}, svg), ventr = el('g', {}, svg);
-  el('ellipse', { cx: 235, cy: 400, rx: 52, ry: 40, fill: '#93c5fd', stroke: '#1e3a8a', 'stroke-width': 2 }, atria);
-  const la = el('g', {}, atria);
-  el('ellipse', { cx: 368, cy: 392, rx: 55, ry: 40, fill: '#fca5a5', stroke: '#7f1d1d', 'stroke-width': 2 }, la);
-  el('path', { d: 'M405,368 C420,345 452,345 452,362 C452,378 432,380 418,384 Z', fill: '#fca5a5', stroke: '#7f1d1d', 'stroke-width': 2 }, la);
-  el('path', { d: 'M195,440 C190,470 215,520 265,535 C285,525 295,500 296,445 Z', fill: '#60a5fa', stroke: '#1e3a8a', 'stroke-width': 2 }, ventr);
-  el('path', { d: 'M300,440 C300,500 300,540 300,548 C340,545 410,500 420,440 Z', fill: '#f87171', stroke: '#7f1d1d', 'stroke-width': 2 }, ventr);
-  txt(svg, 235, 404, 'עלייה ימנית', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
-  txt(svg, 388, 390, 'עלייה שמאלית', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
-  txt(svg, 470, 340, 'הכיס', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
-  txt(svg, 248, 492, 'חדר ימני', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
-  txt(svg, 358, 492, 'חדר שמאלי', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
+  // ── Heart: a real cut-away drawing; we only animate on top of it ──
+  const heart = el('g', {}, svg);
+  img(heart, 'heart.webp', 320, 240, 210, 317);
+  txt(svg, 300, 330, 'הלב', { 'text-anchor': 'middle', class: 'st-lbl-muted', style: 'font-size:15px' });
+  el('line', { x1: 540, y1: 352, x2: 494, y2: 380, stroke: '#475569', 'stroke-width': 1.2 }, svg);
+  txt(svg, 596, 346, 'עלייה שמאלית', { 'text-anchor': 'start', class: 'st-lbl-muted' });
 
-  // ── Arteries: aorta from the left ventricle, the arch, the carotid up to the brain ──
-  const AORTA = 'M330,445 C325,400 318,350 312,318 C306,290 330,270 362,272 C392,274 410,296 412,330 L414,380';
-  const ROUTE = 'M430,366 C418,372 392,388 368,398 C352,412 345,430 345,460 C340,470 334,462 330,445 C325,400 318,350 312,318 C306,290 300,280 300,262 C300,230 300,205 300,182 C300,168 296,150 282,138 C262,124 238,112 214,104';
-  const DESC = 'M412,330 C414,360 414,380 414,550';
-  const aortaG = el('g', {}, svg);
-  for (const [d, w] of [[AORTA, 22], ['M311,300 C305,270 300,240 300,182', 12]]) {
-    el('path', { d, fill: 'none', stroke: '#7f1d1d', 'stroke-width': w + 4, 'stroke-linecap': 'round' }, aortaG);
-    el('path', { d, fill: 'none', stroke: '#dc2626', 'stroke-width': w, 'stroke-linecap': 'round' }, aortaG);
+  // ── The carotid artery from the aortic arch up to the brain ──
+  const CAROTID = 'M418,252 C410,226 380,268 330,276 C280,284 226,280 208,252 C198,236 196,218 190,200 C186,188 176,180 160,172';
+  const ROUTE = 'M478,392 C486,420 484,445 470,458 C456,446 444,420 430,380 C420,350 410,325 408,300 C408,280 414,268 418,252 C410,226 380,268 330,276 C280,284 226,280 208,252 C198,236 196,218 190,200 C186,188 176,180 160,172';
+  el('path', { d: CAROTID, fill: 'none', stroke: '#8a020c', 'stroke-width': 11, 'stroke-linecap': 'round' }, svg);
+  const brainTube = el('path', { d: CAROTID, fill: 'none', stroke: '#fd1e32', 'stroke-width': 7.5, 'stroke-linecap': 'round' }, svg);
+  for (const d of ['M180,184 C162,152 176,122 200,102', 'M168,176 C140,170 118,166 100,158', 'M178,182 C204,178 242,170 282,150']) {
+    el('path', { d, fill: 'none', stroke: '#8a020c', 'stroke-width': 6, 'stroke-linecap': 'round', class: 'st-af-branch' }, svg);
+    el('path', { d, fill: 'none', stroke: '#fd1e32', 'stroke-width': 3.5, 'stroke-linecap': 'round', class: 'st-af-branch st-af-branch-in' }, svg);
   }
-  el('path', { d: DESC, fill: 'none', stroke: '#7f1d1d', 'stroke-width': 26 }, aortaG);
-  el('path', { d: DESC, fill: 'none', stroke: '#dc2626', 'stroke-width': 22 }, aortaG);
-  const brainArt = 'M300,182 C300,168 296,150 282,138 C262,124 238,112 214,104';
-  el('path', { d: brainArt, fill: 'none', stroke: '#7f1d1d', 'stroke-width': 9, 'stroke-linecap': 'round' }, svg);
-  const brainTube = el('path', { d: brainArt, fill: 'none', stroke: '#dc2626', 'stroke-width': 6, 'stroke-linecap': 'round' }, svg);
-  for (const d of ['M240,114 C225,95 205,86 190,84', 'M255,124 C240,135 220,142 200,140']) {
-    el('path', { d, fill: 'none', stroke: '#7f1d1d', 'stroke-width': 6, 'stroke-linecap': 'round', class: 'st-af-branch' }, svg);
-    el('path', { d, fill: 'none', stroke: '#dc2626', 'stroke-width': 3.5, 'stroke-linecap': 'round', class: 'st-af-branch st-af-branch-in' }, svg);
-  }
-  txt(svg, 330, 230, 'עורק התרדמה', { class: 'st-lbl-muted', 'text-anchor': 'start', style: 'direction:ltr' });
-  txt(svg, 470, 300, 'אבי העורקים', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
+  txt(svg, 300, 300, 'עורק התרדמה', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
+  txt(svg, 470, 236, 'אבי העורקים', { 'text-anchor': 'start', class: 'st-lbl-muted', style: 'direction:ltr' });
 
-  const route = track(ROUTE), routeFlow = new Flow(svg, track('M368,398 C352,412 345,430 345,460 C340,470 334,462 330,445 C325,400 318,350 312,318 C306,290 300,280 300,262 C300,230 300,205 300,182 C300,168 296,150 282,138 C262,124 238,112 214,104'), { speed: 75 });
-  const descFlow = new Flow(svg, track(DESC), { speed: 75 });
-  const lodgeS = route.nearest(268, 128).s;
-  const flowLodge = routeFlow.t.nearest(268, 128).s;
+  const route = track(ROUTE), routeFlow = new Flow(svg, track(CAROTID), { speed: 75, r: 2.2 });
+  const descFlow = { tick() {} };
+  const lodgeS = route.nearest(184, 188).s;
+  const flowLodge = routeFlow.t.nearest(184, 188).s;
 
   // Blood swirling inside the pouch: lively in a normal beat, sluggish in fibrillation
   const pouch = el('g', {}, svg);
@@ -669,12 +686,12 @@ function initAfib() {
 
   // A tag on the heart while the drug is given
   const pill = el('g', { display: 'none' }, svg);
-  el('rect', { x: 470, y: 384, width: 120, height: 26, rx: 13, fill: '#ecfdf5', stroke: '#059669', 'stroke-width': 1.5 }, pill);
-  const pillT = txt(pill, 530, 402, '', { 'text-anchor': 'middle', style: 'font-size:13px;font-weight:800;fill:#047857' });
+  el('rect', { x: 240, y: 344, width: 120, height: 26, rx: 13, fill: '#ecfdf5', stroke: '#059669', 'stroke-width': 1.5 }, pill);
+  const pillT = txt(pill, 300, 362, '', { 'text-anchor': 'middle', style: 'font-size:13px;font-weight:800;fill:#047857' });
 
   function blob(r) {
     if (r < 0.5) return '';
-    const cx = 432, cy = 365;
+    const cx = 478, cy = 392;
     let d = '';
     for (let k = 0; k <= 12; k++) {
       const a = (k / 12) * Math.PI * 2, rr = r * (1 + 0.18 * Math.sin(3 * a + 1));
@@ -704,8 +721,8 @@ function initAfib() {
     embG.setAttribute('display', 'none');
     routeFlow.block = null;
     zone.style.fill = '#c084fc'; zone.classList.remove('lost');
-    brainTube.setAttribute('stroke', '#dc2626');
-    svg.querySelectorAll('.st-af-branch-in').forEach(b => b.setAttribute('stroke', '#dc2626'));
+    brainTube.setAttribute('stroke', '#fd1e32');
+    svg.querySelectorAll('.st-af-branch-in').forEach(b => b.setAttribute('stroke', '#fd1e32'));
     clock.stop();
     stat.dataset.k = '';
     say();
@@ -745,14 +762,13 @@ function initAfib() {
     let sa = 1, sv = 1;
     if (rhythm === 'sinus') { sa = 1 - 0.07 * Math.exp(-(((ph - 0.1) / 0.06) ** 2)); sv = 1 - 0.08 * Math.exp(-(((ph - 0.33) / 0.1) ** 2)); }
     else { sa = 1 + 0.012 * Math.sin(t * 50) + 0.008 * Math.sin(t * 73); sv = 1 - 0.08 * Math.exp(-(((t - lastBeat - 0.15) / 0.1) ** 2)); }
-    atria.setAttribute('transform', `translate(300,392) scale(${sa}) translate(-300,-392)`);
-    ventr.setAttribute('transform', `translate(300,490) scale(${sv}) translate(-300,-490)`);
+    heart.setAttribute('transform', `translate(425,420) scale(${(sa * sv).toFixed(4)}) translate(-425,-420)`);
     // Pouch swirl and clot growth
     const sp = rhythm === 'sinus' ? 3.2 : 0.5;
     for (const q of swirl) {
       q.a += dt * sp;
-      q.n.setAttribute('cx', (432 + 13 * Math.cos(q.a)).toFixed(1));
-      q.n.setAttribute('cy', (365 + 8 * Math.sin(q.a)).toFixed(1));
+      q.n.setAttribute('cx', (478 + 9 * Math.cos(q.a)).toFixed(1));
+      q.n.setAttribute('cy', (392 + 7 * Math.sin(q.a)).toFixed(1));
     }
     if (phase === 'idle' && rhythm === 'af' && !drugOn) clot = Math.min(1, clot + dt / 7);
     if (phase === 'idle' && drugOn) clot = Math.max(0, clot - dt / 10);
@@ -793,7 +809,7 @@ function initAfib() {
   });
   const defs = el('defs', {}, svg);
   const hatch = el('pattern', { id: 'st-hatch-af', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-  el('rect', { width: 8, height: 8, fill: '#1e293b' }, hatch);
+  el('rect', { width: 8, height: 8, fill: '#94a3b8' }, hatch);
   el('rect', { width: 3, height: 8, fill: '#334155' }, hatch);
   reset();
 }
@@ -805,59 +821,58 @@ function initPfo() {
   let hole = false, phase = 'idle', s = 0, flap = 0;
   const VEN = '#7c8db5';
 
-  // ── Leg with a clot in a deep vein ──
-  el('path', { d: 'M60,600 C62,560 70,520 88,480 C100,455 125,440 150,438 C170,437 182,450 180,470 C176,500 140,540 132,600 Z', fill: '#f2c6a0', stroke: '#b97f5b', 'stroke-width': 2 }, svg);
-  txt(svg, 70, 470, 'רגל', { class: 'st-lbl-muted', 'text-anchor': 'middle' });
-  // ── Lungs ──
-  const lungG = el('g', {}, svg);
-  el('path', { d: 'M70,250 C40,180 60,90 120,70 C160,58 190,85 196,130 C202,180 200,240 180,268 C150,300 92,295 70,250 Z', fill: '#fecdd3', stroke: '#be123c', 'stroke-width': 2 }, lungG);
-  txt(svg, 130, 300, 'ריאות', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
-  for (const d of ['M190,215 C160,200 140,180 120,150', 'M120,150 C110,130 100,120 88,110', 'M120,150 C112,160 100,165 86,170', 'M150,190 C135,205 115,220 95,228', 'M160,200 C150,170 150,140 140,110']) {
-    el('path', { d, fill: 'none', stroke: '#6366f1', 'stroke-width': 3, 'stroke-linecap': 'round', opacity: 0.7 }, lungG);
-  }
-  // ── Brain ──
-  el('path', { d: 'M400,95 C392,45 450,18 520,20 C590,22 626,55 624,100 C622,140 590,160 545,160 C500,168 460,160 430,148 C410,138 402,118 400,95 Z', fill: '#fbcfe8', stroke: '#9d174d', 'stroke-width': 2.5 }, svg);
-  const zone = el('path', { d: 'M425,95 C430,62 470,48 505,55 C530,62 535,90 525,112 C510,130 470,135 448,128 C432,122 423,110 425,95 Z', class: 'st-zone', style: 'fill:#c084fc' }, svg);
-  txt(svg, 520, 14, 'המוח', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
+  // ── Real drawings: lungs, legs, heart and brain ──
+  img(svg, 'lungs.webp', 14, 60, 230, 210);
+  const legFade = el('linearGradient', { id: 'st-leg-fade', x1: 0, y1: 0, x2: 0, y2: 1 }, el('defs', {}, svg));
+  el('stop', { offset: 0, 'stop-color': '#fff', 'stop-opacity': 0 }, legFade);
+  el('stop', { offset: 0.12, 'stop-color': '#fff', 'stop-opacity': 1 }, legFade);
+  const legMask = el('mask', { id: 'st-leg-mask', maskContentUnits: 'objectBoundingBox' }, svg.querySelector('defs') || el('defs', {}, svg));
+  el('rect', { width: 1, height: 1, fill: 'url(#st-leg-fade)' }, legMask);
+  img(svg, 'legs.webp', 206, 500, 190, 243, { mask: 'url(#st-leg-mask)' });
+  // the deep vein goes on from the knee up to the heart (the thigh is left out)
+  el('path', { d: 'M290,520 C290,470 302,450 302,400', fill: 'none', stroke: '#1e3a8a', 'stroke-width': 12, 'stroke-linecap': 'round' }, svg);
+  el('path', { d: 'M290,520 C290,470 302,450 302,400', fill: 'none', stroke: '#3b82f6', 'stroke-width': 8, 'stroke-linecap': 'round' }, svg);
+  txt(svg, 312, 470, 'הווריד ממשיך עד הלב', { 'text-anchor': 'end', class: 'st-lbl-muted' });
+  img(svg, 'heart.webp', 250, 150, 190, 287);
+  img(svg, 'brain-side.webp', 390, 4, 240, 186);
+  const pfoMask = el('mask', { id: 'st-pfo-mask' }, el('defs', {}, svg));
+  img(pfoMask, 'brain-side.webp', 390, 4, 240, 186);
+  const zoneG = el('g', { mask: 'url(#st-pfo-mask)' }, svg);
+  const zone = el('path', { d: 'M60,140 C62,76 140,40 230,44 C292,50 322,90 330,128 C330,168 300,196 250,206 C200,214 150,214 112,200 C80,186 60,168 60,140 Z', class: 'st-zone st-zone-img', style: 'fill:#c084fc', transform: 'translate(390,4) scale(0.7273) translate(-40,-6)' }, zoneG);
+  txt(svg, 510, 18, 'המוח', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
+  txt(svg, 130, 52, 'ריאות', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
+  txt(svg, 246, 300, 'עלייה ימנית', { 'text-anchor': 'start', class: 'st-lbl-muted' });
+  txt(svg, 446, 262, 'עלייה שמאלית', { 'text-anchor': 'end', class: 'st-lbl-muted' });
+  txt(svg, 244, 664, 'קריש בווריד עמוק בשוק', { 'text-anchor': 'start', class: 'st-lbl-muted' });
 
-  // ── Heart: four chambers; the septum between the atria may have a hole ──
-  el('ellipse', { cx: 262, cy: 330, rx: 58, ry: 46, fill: '#93c5fd', stroke: '#1e3a8a', 'stroke-width': 2 }, svg);
-  el('ellipse', { cx: 382, cy: 322, rx: 58, ry: 44, fill: '#fca5a5', stroke: '#7f1d1d', 'stroke-width': 2 }, svg);
-  el('path', { d: 'M215,372 C210,410 240,470 290,488 C312,478 318,450 318,375 Z', fill: '#60a5fa', stroke: '#1e3a8a', 'stroke-width': 2 }, svg);
-  el('path', { d: 'M324,375 C324,450 324,486 326,494 C370,488 432,440 440,372 Z', fill: '#f87171', stroke: '#7f1d1d', 'stroke-width': 2 }, svg);
-  txt(svg, 262, 300, 'עלייה ימנית', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
-  txt(svg, 400, 300, 'עלייה שמאלית', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
-  const septum = el('path', { d: '', fill: 'none', stroke: '#334155', 'stroke-width': 6, 'stroke-linecap': 'round' }, svg);
-  const flapLine = el('line', { stroke: '#334155', 'stroke-width': 5, 'stroke-linecap': 'round' }, svg);
-  const holeLbl = txt(svg, 322, 392, '', { 'text-anchor': 'middle', class: 'st-lbl-muted', style: 'font-size:13px;font-weight:800;fill:#b45309' });
+  // The septum between the atria, drawn over the heart: closed wall, or a tunnel with a flap
+  const septG = el('g', {}, svg);
+  const tunnel = el('path', { d: 'M300,300 Q346,262 392,282', fill: 'none', stroke: 'rgba(255,255,255,0.75)', 'stroke-width': 13, 'stroke-linecap': 'round', 'stroke-dasharray': '2 5' }, septG);
+  const septum = el('path', { d: 'M346,262 L346,300', fill: 'none', stroke: '#334155', 'stroke-width': 7, 'stroke-linecap': 'round' }, septG);
+  const holeE = el('ellipse', { cx: 346, cy: 281, rx: 4, ry: 5, fill: '#0f172a', stroke: '#fde68a', 'stroke-width': 2 }, septG);
+  const holeLine = el('line', { x1: 250, y1: 318, x2: 338, y2: 286, stroke: '#b45309', 'stroke-width': 1.5 }, septG);
+  const holeLbl = txt(svg, 248, 324, '', { 'text-anchor': 'start', style: 'font-size:13px;font-weight:800;fill:#b45309;paint-order:stroke;stroke:#fff;stroke-width:3px' });
 
-  // ── Vessels ──
-  const VEIN = 'M120,585 C128,540 140,505 165,478 C190,452 215,440 230,420 C242,404 248,390 252,370';
-  const TO_LUNG = 'M252,370 C258,400 266,430 268,455 C262,420 248,380 236,330 C226,290 214,250 196,224 C182,206 166,196 150,190 C136,176 124,160 118,148';
-  const TO_BRAIN = 'M252,370 C268,352 290,334 312,326 C335,318 360,318 380,322 C390,350 388,400 380,440 C372,470 360,470 352,450 C346,410 348,350 352,300 C356,260 380,240 410,232 C440,226 460,200 470,170 C478,140 470,118 460,102';
-  const PV = 'M190,180 C240,190 290,230 340,290 C352,302 366,312 380,318';
-  const AORTA = 'M352,450 C346,410 348,350 352,300 C356,260 380,240 410,232 C440,226 460,200 470,170 C478,140 470,118 460,102';
-  const DESC = 'M410,232 C430,236 445,250 448,290 L452,600';
+  // ── Vessels we add: to the lungs and up to the brain ──
+  const VEIN = 'M288,682 C289,640 290,600 290,560 C290,540 290,528 290,520 C290,470 302,450 302,405 C301,380 299,340 297,305';
+  const TO_LUNG = 'M297,305 C306,330 318,352 330,352 C346,350 352,320 354,292 C356,262 340,240 300,234 C280,232 266,232 252,232 C214,230 180,214 150,196 C128,184 112,178 96,186 C84,194 78,206 74,218';
+  const TO_BRAIN = 'M297,305 C312,290 330,278 346,280 C362,282 378,280 392,282 C404,300 410,324 404,346 C394,360 378,340 360,318 C340,296 318,268 318,240 C318,214 326,192 340,184 C346,176 346,166 345,160 C350,120 420,178 480,166 C498,160 500,138 490,116 C486,106 482,100 480,96';
+  const PULM = 'M252,232 C214,230 180,214 150,196 C128,184 112,178 96,186';
+  const CAROTID = 'M345,160 C350,120 420,178 480,166 C498,160 500,138 490,116 C486,106 482,100 480,96';
   const tube = (d, w, col, dark) => {
     el('path', { d, fill: 'none', stroke: dark, 'stroke-width': w + 4, 'stroke-linecap': 'round' }, svg);
     return el('path', { d, fill: 'none', stroke: col, 'stroke-width': w, 'stroke-linecap': 'round' }, svg);
   };
-  tube(VEIN, 14, VEN, '#334155');
-  tube('M268,455 C262,420 248,380 236,330 C226,290 214,250 196,224 C182,206 166,196 150,190', 12, VEN, '#334155');
-  tube(PV, 9, '#ef4444', '#7f1d1d');
-  tube(DESC, 16, '#ef4444', '#7f1d1d');
-  tube(AORTA, 14, '#ef4444', '#7f1d1d');
-  txt(svg, 210, 560, 'וריד עמוק ברגל', { class: 'st-lbl-muted', 'text-anchor': 'middle' });
-  txt(svg, 520, 250, 'אבי העורקים', { class: 'st-lbl-muted', 'text-anchor': 'middle' });
-  txt(svg, 520, 200, 'עורק התרדמה', { class: 'st-lbl-muted', 'text-anchor': 'middle' });
+  tube(PULM, 8, '#3b82f6', '#1e3a8a');
+  tube(CAROTID, 7, '#fd1e32', '#8a020c');
+  txt(svg, 180, 238, 'עורק הריאה', { class: 'st-lbl-muted', 'text-anchor': 'middle' });
+  txt(svg, 420, 196, 'עורק התרדמה', { class: 'st-lbl-muted', 'text-anchor': 'middle' });
 
   const flows = [
-    new Flow(svg, track(VEIN), { color: '#e2e8f0', speed: 60 }),
-    new Flow(svg, track('M268,455 C262,420 248,380 236,330 C226,290 214,250 196,224 C182,206 166,196 150,190'), { color: '#e2e8f0', speed: 60 }),
-    new Flow(svg, track(PV), { speed: 60 }),
-    new Flow(svg, track(DESC), { speed: 60 }),
+    new Flow(svg, track(VEIN), { color: '#e0f2fe', speed: 55, r: 2.2 }),
+    new Flow(svg, track(PULM), { color: '#e0f2fe', speed: 55, r: 2.2 }),
   ];
-  const aortaFlow = new Flow(svg, track(AORTA), { speed: 60 });
+  const aortaFlow = new Flow(svg, track(CAROTID), { speed: 60, r: 2.2 });
   flows.push(aortaFlow);
   const routes = { lung: track(VEIN + ' ' + TO_LUNG.replace(/^M[\d.,]+/, '')), brain: track(VEIN + ' ' + TO_BRAIN.replace(/^M[\d.,]+/, '')) };
   const lodge = { lung: routes.lung.L, brain: routes.brain.L };
@@ -865,22 +880,21 @@ function initPfo() {
 
   // The clot in the leg vein
   const clotG = el('g', {}, svg);
-  el('path', { d: 'M-12,0 C-10,-8 8,-9 12,-2 C14,5 4,9 -5,8 C-11,6 -13,3 -12,0 Z', fill: '#1c0a0a', stroke: '#000', 'stroke-width': 1 }, clotG);
+  el('path', { d: 'M-10,0 C-8,-7 7,-8 10,-2 C12,4 3,8 -4,7 C-9,5 -11,3 -10,0 Z', fill: '#1c0a0a', stroke: '#fff', 'stroke-width': 1.2 }, clotG);
   const lungMark = el('g', { display: 'none' }, svg);
-  el('circle', { cx: 118, cy: 148, r: 15, fill: 'none', stroke: '#b91c1c', 'stroke-width': 3, 'stroke-dasharray': '4 3' }, lungMark);
+  el('circle', { cx: 74, cy: 218, r: 15, fill: 'none', stroke: '#b91c1c', 'stroke-width': 3, 'stroke-dasharray': '4 3' }, lungMark);
 
   function drawSeptum() {
     if (!hole) {
-      septum.setAttribute('d', 'M322,286 L322,370');
-      flapLine.setAttribute('display', 'none');
-      holeLbl.textContent = '';
+      tunnel.setAttribute('display', 'none'); holeE.setAttribute('display', 'none');
+      septum.removeAttribute('display');
+      holeLbl.textContent = 'המחיצה סגורה';
+      holeLine.setAttribute('x2', 342); holeLine.setAttribute('y2', 284);
     } else {
-      septum.setAttribute('d', 'M322,286 L322,312 M322,338 L322,370');
-      flapLine.removeAttribute('display');
-      const a = flap * 0.9;
-      flapLine.setAttribute('x1', 322); flapLine.setAttribute('y1', 338);
-      flapLine.setAttribute('x2', (322 + Math.sin(a) * 26).toFixed(1)); flapLine.setAttribute('y2', (338 - Math.cos(a) * 26).toFixed(1));
-      holeLbl.textContent = 'חור (PFO)';
+      tunnel.removeAttribute('display'); holeE.removeAttribute('display');
+      septum.setAttribute('display', 'none');
+      holeE.setAttribute('rx', (4 + flap * 6).toFixed(1)); holeE.setAttribute('ry', (5 + flap * 7).toFixed(1));
+      holeLbl.textContent = 'חור בין העליות';
     }
   }
   function place(p) { clotG.setAttribute('transform', `translate(${p.x},${p.y}) rotate(${(p.ang * 180) / Math.PI})`); }
@@ -890,7 +904,7 @@ function initPfo() {
     zone.style.fill = '#c084fc'; zone.classList.remove('lost');
     lungMark.setAttribute('display', 'none');
     clock.stop();
-    place(routes.lung.at(70));
+    place(routes.lung.at(14));
     go.disabled = false;
     drawSeptum();
     status(stat, hole
@@ -899,17 +913,17 @@ function initPfo() {
   }
   seg($('st-pfo-hole'), d => { hole = d.h === '1'; reset(); });
   $('st-pfo-reset').addEventListener('click', reset);
-  go.addEventListener('click', () => { if (phase !== 'idle') return; phase = hole ? 'brain' : 'lung'; s = 70; go.disabled = true; status(stat, '⬆️ הקריש משתחרר ועולה עם הדם הוורידי אל הלב...', 'warn'); });
+  go.addEventListener('click', () => { if (phase !== 'idle') return; phase = hole ? 'brain' : 'lung'; s = 14; go.disabled = true; status(stat, '⬆️ הקריש משתחרר ועולה עם הדם הוורידי אל הלב...', 'warn'); });
 
   let acc = 0;
   addTicker(svg, dt => {
     flows.forEach(f => f.tick(dt));
     if (phase === 'lung' || phase === 'brain') {
       const r = routes[phase];
-      s += dt * 80;
+      s += dt * 115;
       place(r.at(Math.min(s, lodge[phase])));
       // The flap opens as the clot goes through
-      if (phase === 'brain') { const p = r.at(s); const near = Math.hypot(p.x - 322, p.y - 325) < 40; flap = clamp(flap + (near ? 3 : -2) * dt, 0, 1); drawSeptum(); }
+      if (phase === 'brain') { const p = r.at(s); const near = Math.hypot(p.x - 346, p.y - 280) < 34; flap = clamp(flap + (near ? 3 : -2) * dt, 0, 1); drawSeptum(); }
       if (s >= lodge[phase]) {
         if (phase === 'lung') {
           lungMark.removeAttribute('display');
@@ -928,7 +942,7 @@ function initPfo() {
   });
   const defs = el('defs', {}, svg);
   const hatch = el('pattern', { id: 'st-hatch-pfo', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-  el('rect', { width: 8, height: 8, fill: '#1e293b' }, hatch);
+  el('rect', { width: 8, height: 8, fill: '#94a3b8' }, hatch);
   el('rect', { width: 3, height: 8, fill: '#334155' }, hatch);
   reset();
 }
@@ -941,12 +955,24 @@ function initBleed() {
   let r = 0, bleeding = false, removing = false, t = 0;
 
   // Skull and the fluid space around the brain
-  el('ellipse', { cx: C.x, cy: C.y, rx: 252, ry: 218, fill: '#e7dcc6', stroke: '#a8977a', 'stroke-width': 3 }, svg);
-  el('ellipse', { cx: C.x, cy: C.y, rx: 226, ry: 194, fill: '#bfdbfe' }, svg);
+  const defs = el('defs', {}, svg);
+  const bone = el('radialGradient', { id: 'st-bone', cx: 0.5, cy: 0.45, r: 0.55 }, defs);
+  el('stop', { offset: 0.86, 'stop-color': '#efe6d3' }, bone);
+  el('stop', { offset: 1, 'stop-color': '#cdbb98' }, bone);
+  el('ellipse', { cx: C.x, cy: C.y, rx: 252, ry: 218, fill: 'url(#st-bone)', stroke: '#9c8763', 'stroke-width': 2.5 }, svg);
+  el('ellipse', { cx: C.x, cy: C.y, rx: 228, ry: 196, fill: 'none', stroke: '#b8a47e', 'stroke-width': 1.5 }, svg);
+  el('ellipse', { cx: C.x, cy: C.y, rx: 226, ry: 194, fill: '#cfe3f7' }, svg);
   txt(svg, C.x, 16, 'גולגולת (עצם קשיחה)', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
-  const brainL = el('path', { fill: '#fbcfe8', stroke: '#9d174d', 'stroke-width': 2 }, svg);
-  const brainR = el('path', { fill: '#fbcfe8', stroke: '#9d174d', 'stroke-width': 2 }, svg);
-  const midline = el('path', { fill: 'none', stroke: '#9d174d', 'stroke-width': 2, 'stroke-dasharray': '6 5' }, svg);
+  const brainL = el('path', { id: 'st-bl-brainL', fill: '#f0e1df', stroke: '#7c4a3c', 'stroke-width': 2 }, svg);
+  const brainR = el('path', { id: 'st-bl-brainR', fill: '#f0e1df', stroke: '#7c4a3c', 'stroke-width': 2 }, svg);
+  // folds, clipped to each moving half of the brain
+  const fd = foldsPath(60, 50, 540, 430, 23);
+  for (const side of ['L', 'R']) {
+    const cp = el('clipPath', { id: `st-bl-clip${side}` }, defs);
+    el('use', { href: `#st-bl-brain${side}` }, cp);
+    el('path', { d: fd, fill: 'none', stroke: '#8b5e4f', 'stroke-width': 1.5, 'stroke-linecap': 'round', opacity: 0.6, 'clip-path': `url(#st-bl-clip${side})` }, svg);
+  }
+  const midline = el('path', { fill: 'none', stroke: '#7c4a3c', 'stroke-width': 2, 'stroke-dasharray': '6 5' }, svg);
   const ventL = el('path', { fill: '#60a5fa', stroke: '#1d4ed8', 'stroke-width': 1.5 }, svg);
   const ventR = el('path', { fill: '#60a5fa', stroke: '#1d4ed8', 'stroke-width': 1.5 }, svg);
   const injury = el('circle', { cx: H.x, cy: H.y, r: 0, fill: '#a16207', opacity: 0.25 }, svg);
@@ -958,7 +984,6 @@ function initBleed() {
     const x1 = H.x + 70 * Math.cos(a), y1 = H.y + 70 * Math.sin(a), x2 = H.x + 108 * Math.cos(a), y2 = H.y + 108 * Math.sin(a);
     el('line', { x1, y1, x2, y2, stroke: '#7f1d1d', 'stroke-width': 4, 'stroke-linecap': 'round', 'marker-end': 'url(#st-arrow)' }, arrows);
   }
-  const defs = el('defs', {}, svg);
   const mk = el('marker', { id: 'st-arrow', viewBox: '0 0 10 10', refX: 5, refY: 5, markerWidth: 4, markerHeight: 4, orient: 'auto' }, defs);
   el('path', { d: 'M0,0 L10,5 L0,10 z', fill: '#7f1d1d' }, mk);
   const tag = txt(svg, C.x, 462, '', { 'text-anchor': 'middle', style: 'font-size:15px;font-weight:800;fill:#b91c1c' });

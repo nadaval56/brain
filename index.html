@@ -899,6 +899,8 @@
   .st-hit { fill: none; stroke: transparent; stroke-width: 24; cursor: pointer; pointer-events: stroke; }
   .st-artery:hover .st-tube-out { stroke: #facc15; }
   .st-zone { stroke: #fff; stroke-width: 1.5; transition: fill 0.5s; }
+  .st-zone-img { stroke: none; opacity: 0.5; mix-blend-mode: multiply; }
+  .st-zone-img.lost { opacity: 0.75; }
   .st-zone.lost { animation: st-pulse 1.6s ease-in-out infinite; }
   @keyframes st-pulse { 50% { opacity: 0.72; } }
   .rx svg text.st-zone-lbl { font-size: 13px; font-weight: 700; fill: #0f172a; paint-order: stroke; stroke: rgba(255,255,255,0.7); stroke-width: 3px; }
@@ -3108,7 +3110,7 @@
       <p>קריש מוורידי הרגל עולה ללב. בדרך כלל הריאות "מסננות" אותו. אבל אם יש חור בין העליות (PFO), הוא יכול לעבור לצד השמאלי, ומשם למוח.</p>
     </div>
     <div class="st-two">
-      <svg class="scene st-stage" id="st-pfo-svg" viewBox="0 0 640 600" role="img" aria-label="רגל, לב, ריאות ומוח, עם או בלי חור בין העליות"></svg>
+      <svg class="scene st-stage" id="st-pfo-svg" viewBox="0 0 640 760" role="img" aria-label="רגל, לב, ריאות ומוח, עם או בלי חור בין העליות"></svg>
       <div class="st-side">
         <div class="rx-row">
           <span class="lbl">מחיצה בין העליות</span>
@@ -3162,7 +3164,8 @@
   <div class="rx-pager" id="st-pager"></div>
 
   <div class="credit">
-    כל הסימולציות צוירו במיוחד לעמוד הזה. הן סכמטיות: הגדלים, המהירויות והזמנים מוגזמים כדי שיהיה אפשר לראות. שעון תאי העצב לפי Saver, Stroke 2006 (כ־1.9 מיליון תאי עצב בדקה בשבץ איסכמי גדול שלא מטופל). מעגל וויליס שלם קיים רק אצל חלק מהאנשים, ולכן העקיפה בסימולציה היא המקרה הטוב.
+    האיורים מוויקישיתוף: הלב — ZooFari (CC BY-SA 3.0); המוח מהצד, המוח מלמטה והריאות — Patrick J. Lynch, medical illustrator; C. Carl Jaffe, MD, cardiologist (CC BY 2.5); הרגליים — LadyofHats, Mariana Ruiz Villarreal (נחלת הכלל). התוויות באנגלית הוסרו, הרקע נחתך והצבעים הותאמו. השאר צויר במיוחד לעמוד הזה.
+    הסימולציות סכמטיות: הגדלים, המהירויות והזמנים מוגזמים כדי שיהיה אפשר לראות. שעון תאי העצב לפי Saver, Stroke 2006 (כ־1.9 מיליון תאי עצב בדקה בשבץ איסכמי גדול שלא מטופל). מעגל וויליס שלם קיים רק אצל חלק מהאנשים, ולכן העקיפה בסימולציה היא המקרה הטוב.
   </div>
 </main>
 
@@ -3343,7 +3346,7 @@ function toggleFullscreen() {
 
 // ─────────────────────── Sections ───────────────────────
 // Bump when brain.js, reflexes.js, vision.js, balance.js, ear3d.js, memory.js or stroke.js change, so browsers never pair a new page with a cached old script
-const ASSET_VERSION = '2026-12-22a';
+const ASSET_VERSION = '2026-12-22b';
 const SECTIONS = ['stroop', 'brain', 'reflex', 'vision', 'balance', 'memory', 'stroke'];
 const HASHES = { stroop: '#', brain: '#brain', reflex: '#reflexes', vision: '#vision', balance: '#balance', memory: '#memory', stroke: '#stroke' };
 let section = 'stroop';
