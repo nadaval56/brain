@@ -924,14 +924,17 @@
   .st-legend { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-2); align-items: center; }
   .st-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--c); margin-inline-end: 5px; vertical-align: -1px; }
   .st-legend-col { flex-direction: column; align-items: flex-start; }
+  .st-what { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 12px; padding: 12px 14px; border: 1.5px dashed var(--border-strong); border-radius: 12px; background: var(--surface-2); }
+  .st-what > div { flex: 1 1 280px; }
+  .st-what p { margin: 4px 0 0; font-size: 14px; color: var(--text-2); line-height: 1.5; }
+  .st-what-col { flex-direction: column; align-items: stretch; margin-top: 0; }
+  .st-what-col > div { flex: none; }
   .st-check { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text-2); cursor: pointer; }
   .st-check input { width: 18px; height: 18px; accent-color: var(--accent); }
   .st-h4 { margin: 4px 0 -6px !important; }
   #st-af-ecg { width: 100%; height: auto; display: block; background: #0b1120; border-radius: 10px; }
-  .st-cath { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 12px; align-items: stretch; }
   @media (max-width: 900px) {
     .st-map, .st-two { grid-template-columns: 1fr; }
-    .st-cath { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); }
   }
 
   @media (max-width: 1000px) {
@@ -2993,7 +2996,7 @@
     <div>
       <div class="eyebrow">שבץ מוחי · סימולציות</div>
       <h1 class="page-title">כשהדם לא מגיע למוח</h1>
-      <p class="lead">שש סימולציות לשיעור: איך הדם מגיע למוח, מה חוסם אותו, מה קורה כשעורק נקרע, ואיך שולפים קריש.</p>
+      <p class="lead">חמש סימולציות לשיעור: איך הדם מגיע למוח, מה חוסם אותו, ומה קורה כשעורק נקרע.</p>
     </div>
   </div>
 
@@ -3002,8 +3005,7 @@
     <button data-page="plaque">🧱 רובד שנקרע</button>
     <button data-page="afib">💓 תסחיף מהלב</button>
     <button data-page="pfo">🕳️ תסחיף פרדוקסלי</button>
-    <button data-page="bleed">🩸 שבץ דימומי</button>
-    <button data-page="cath">🪝 צנתור מוחי</button>
+    <button data-page="bleed">🩸 שבץ המורגי</button>
   </nav>
 
   <!-- ───── 1. Circle of Willis ───── -->
@@ -3047,11 +3049,17 @@
     <div class="rx-row">
       <button class="btn btn-main" id="st-plq-play">▶ הפעלה</button>
       <button class="small-btn" id="st-plq-next">השלב הבא ←</button>
-      <button class="small-btn" id="st-plq-emb" disabled>💥 חתיכה ניתקת</button>
       <button class="small-btn" id="st-plq-reset">↺ מההתחלה</button>
       <span class="st-legend"><i style="--c:#ef4444"></i>תאי דם אדומים <i style="--c:#a855f7"></i>טסיות <i style="--c:#fde68a"></i>רובד שומני</span>
     </div>
     <div class="st-status" id="st-plq-status"></div>
+    <div class="st-what" id="st-plq-what">
+      <div>
+        <b>🤔 ומה אם חתיכה מהקריש נקרעת ונסחפת עם הדם?</b>
+        <p>כך נוצר <b>תסחיף</b>: הקריש בצוואר לא חייב לסגור את העורק שלו. מספיק שחתיכה ממנו תתנתק, תעלה עם הדם למוח ותיתקע שם בעורק צר יותר.</p>
+      </div>
+      <button class="small-btn" id="st-plq-emb">💥 נתקו חתיכה מהקריש</button>
+    </div>
   </section>
   </div>
 
@@ -3073,7 +3081,16 @@
           </div>
         </div>
         <canvas id="st-af-ecg" width="640" height="150" aria-label="אק״ג"></canvas>
-        <label class="st-check"><input type="checkbox" id="st-af-drug"> 💊 תרופה נוגדת קרישה</label>
+        <div class="st-what st-what-col">
+          <div>
+            <b>💊 מה עושה תרופה נוגדת קרישה?</b>
+            <p>היא לא מתקנת את הפרפור, הלב ממשיך לרעוד. היא מונעת מהדם שעומד בכיס להפוך לקריש. נסו: הפעילו פרפור, ואז תנו את התרופה.</p>
+          </div>
+          <div class="seg" id="st-af-drug">
+            <button data-d="off" class="active">בלי תרופה</button>
+            <button data-d="on">💊 עם תרופה</button>
+          </div>
+        </div>
         <div class="rx-row">
           <button class="small-btn" id="st-af-reset">↺ מההתחלה</button>
         </div>
@@ -3119,7 +3136,7 @@
   <div class="rx-page" data-page="bleed" hidden>
   <section class="rx-block wide st-sim">
     <div class="st-head">
-      <h2>🩸 שבץ דימומי (המורגי)</h2>
+      <h2>🩸 שבץ המורגי</h2>
       <p>עורק נקרע ודם נשפך לתוך המוח. הגולגולת היא קופסה קשיחה: אין לדם לאן להתרחב, אז הוא לוחץ על המוח.</p>
     </div>
     <div class="st-two">
@@ -3139,32 +3156,6 @@
         <div class="st-status" id="st-bl-status"></div>
       </div>
     </div>
-  </section>
-  </div>
-
-  <!-- ───── 6. Thrombectomy ───── -->
-  <div class="rx-page" data-page="cath" hidden>
-  <section class="rx-block wide st-sim">
-    <div class="st-head">
-      <h2>🪝 צנתור מוחי</h2>
-      <p>צנתר נכנס בעורק במפשעה ועולה עד הקריש במוח. סטנט רשת נפתח בתוך הקריש, "תופס" אותו, ונשלף יחד איתו. השוו לצנתור לב, שבו הסטנט נשאר.</p>
-    </div>
-    <div class="rx-row">
-      <div class="seg" id="st-cath-mode">
-        <button data-m="brain" class="active">🧠 מוח: שליפת קריש</button>
-        <button data-m="heart">🫀 לב: בלונית וסטנט</button>
-      </div>
-    </div>
-    <div class="st-steps" id="st-cath-steps"></div>
-    <div class="st-cath">
-      <svg class="scene st-stage" id="st-cath-body" viewBox="0 0 240 480" role="img" aria-label="מסלול הצנתר בגוף"></svg>
-      <svg class="scene st-stage" id="st-cath-svg" viewBox="0 0 720 330" role="img" aria-label="תקריב של העורק בזמן הצנתור"></svg>
-    </div>
-    <div class="rx-row">
-      <button class="btn btn-main" id="st-cath-next">▶ השלב הבא</button>
-      <button class="small-btn" id="st-cath-reset">↺ מההתחלה</button>
-    </div>
-    <div class="st-status" id="st-cath-status"></div>
   </section>
   </div>
 
@@ -3352,7 +3343,7 @@ function toggleFullscreen() {
 
 // ─────────────────────── Sections ───────────────────────
 // Bump when brain.js, reflexes.js, vision.js, balance.js, ear3d.js, memory.js or stroke.js change, so browsers never pair a new page with a cached old script
-const ASSET_VERSION = '2026-12-21a';
+const ASSET_VERSION = '2026-12-22a';
 const SECTIONS = ['stroop', 'brain', 'reflex', 'vision', 'balance', 'memory', 'stroke'];
 const HASHES = { stroop: '#', brain: '#brain', reflex: '#reflexes', vision: '#vision', balance: '#balance', memory: '#memory', stroke: '#stroke' };
 let section = 'stroop';
