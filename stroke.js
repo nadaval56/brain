@@ -146,7 +146,7 @@ function neuronClock() {
 }
 
 // ─────────────────────── Sub-pages ───────────────────────
-const PAGES = ['map', 'plaque', 'afib', 'pfo', 'bleed', 'cath'];
+const PAGES = ['map', 'plaque', 'afib', 'pfo', 'bleed'];
 function initPages() {
   const tabs = $('st-tabs'), pager = $('st-pager');
   const pages = [...$('section-stroke').querySelectorAll('.rx-page')];
@@ -401,7 +401,7 @@ function initPlaque() {
   const W = 800, TOP = 82, BOT = 248, CX = 390, FULL = 96, HALF = 72;
   const bump = u => (Math.abs(u) >= 1 ? 0 : (Math.cos(Math.PI * u) + 1) / 2);
   const plaqueH = x => 72 * bump((x - CX) / 108);
-  let clotH = 0, stage = 0, crack = 0, auto = false, stageT = 0, emb = null;
+  let clotH = 0, stage = 0, crack = 0, auto = false, stageT = 0, emb = null, embMsg = false;
   const clotAt = x => clotH * bump((x - CX - 4) / HALF);
   const floorY = x => BOT - plaqueH(x) - clotAt(x);
   const openAt = x => floorY(x) - TOP;
@@ -451,7 +451,10 @@ function initPlaque() {
     return c;
   }
   const embG = el('g', { display: 'none' }, svg);
-  el('path', { d: 'M-14,0 C-12,-10 8,-12 14,-3 C18,6 4,12 -6,10 C-14,8 -16,4 -14,0 Z', fill: '#991b1b', stroke: '#450a0a', 'stroke-width': 1.5 }, embG);
+  const embBlob = el('g', {}, embG);
+  el('path', { d: 'M-14,0 C-12,-10 8,-12 14,-3 C18,6 4,12 -6,10 C-14,8 -16,4 -14,0 Z', fill: '#991b1b', stroke: '#450a0a', 'stroke-width': 1.5 }, embBlob);
+  el('rect', { x: -44, y: -46, width: 88, height: 24, rx: 8, fill: '#fff', stroke: '#b91c1c', 'stroke-width': 1.5 }, embG);
+  txt(embG, 0, -29, 'תסחיף ← למוח', { 'text-anchor': 'middle', style: 'font-size:13px;font-weight:800;fill:#b91c1c' });
 
   const badge = el('g', {}, svg);
   el('rect', { x: 610, y: 88, width: 180, height: 36, rx: 10, fill: '#fff', stroke: '#e2e8f0' }, badge);
@@ -461,7 +464,7 @@ function initPlaque() {
   function setStage(n) {
     stage = n; stageT = 0;
     stepsBox.querySelectorAll('span').forEach((sp, i) => { sp.classList.toggle('now', i === n); sp.classList.toggle('done', i < n); });
-    embBtn.disabled = !(n === 2 || n === 3) || clotH < 25;
+    embMsg = false;
     if (n >= 1) capPath.setAttribute('stroke-dasharray', `${CX - 8 - (CX - 108) + 40} 22 9999`);
     if (n === 4) { clotH = FULL; clock.start(); }
     next.disabled = n === 4;
@@ -474,8 +477,9 @@ function initPlaque() {
     for (const b of bits) { const p = placeInClot(b.u, b.v); b.n.setAttribute(b.type === 'rbc' ? 'cx' : 'cx', p.x); b.n.setAttribute('cy', p.y); }
     for (const f of fibrin) { const a = placeInClot(f.u1, f.v1), b = placeInClot(f.u2, f.v2); f.n.setAttribute('x1', a.x); f.n.setAttribute('y1', a.y); f.n.setAttribute('x2', b.x); f.n.setAttribute('y2', b.y); }
     const blocked = clotH >= FULL - 1;
-    badgeT.textContent = blocked ? '🧠 מימין: אין דם!' : '🧠 מימין: מקבל דם';
-    badgeT.style.fill = blocked ? '#b91c1c' : '#15803d';
+    badgeT.textContent = emb ? '⚠️ תסחיף בדרך למוח' : blocked ? '🧠 מימין: אין דם!' : '🧠 מימין: מקבל דם';
+    badgeT.style.fill = emb ? '#b45309' : blocked ? '#b91c1c' : '#15803d';
+    if (embMsg) return;
     const extra = stage === 4 ? `<p class="st-clock" id="st-plq-clock">${clock.text()}</p>` : '';
     if (stat.dataset.stage !== String(stage) || stage === 4) {
       status(stat, CAP[stage] + extra, stage === 4 ? 'bad' : '');
@@ -489,7 +493,7 @@ function initPlaque() {
     bits.push({ type, u, v, n });
   }
   function reset() {
-    clotH = 0; crack = 0; auto = false; emb = null; embG.setAttribute('display', 'none');
+    clotH = 0; crack = 0; auto = false; emb = null; embMsg = false; embG.setAttribute('display', 'none');
     bits.splice(0).forEach(b => b.n.remove());
     fibrin.splice(0).forEach(f => f.n.remove());
     capPath.setAttribute('stroke-dasharray', '9999 0');
@@ -503,19 +507,27 @@ function initPlaque() {
 
   play.addEventListener('click', () => {
     if (stage === 4) reset();
+    embMsg = false;
     auto = !auto;
     play.textContent = auto ? '⏸ השהיה' : '▶ הפעלה';
   });
   next.addEventListener('click', () => { if (stage < 3) setStage(stage + 1); else if (stage === 3) setStage(4); });
   $('st-plq-reset').addEventListener('click', reset);
   embBtn.addEventListener('click', () => {
-    if (emb || clotH < 25) return;
-    clotH = Math.max(12, clotH - 26);
-    emb = { x: CX + 6, y: floorY(CX + 6) - 10 };
+    if (emb) return;
+    auto = false; play.textContent = '▶ הפעלה';
+    if (stage === 4) { clock.stop(); setStage(3); }
+    if (clotH < 40) {
+      // No clot yet: fast-forward to a torn plaque with a clot on it
+      if (stage < 2) { crack = 1; setStage(2); crackPath.setAttribute('stroke-dashoffset', '0'); core.setAttribute('fill', '#f59e0b'); }
+      while (bits.length < 16) stick('plt', rnd(-0.75, 0.75), rnd(0.2, 1));
+      clotH = 46;
+    }
+    clotH = Math.max(14, clotH - 28);
+    emb = { x: CX + 6, y: floorY(CX + 6) - 10, a: 0 };
     embG.removeAttribute('display');
-    embBtn.disabled = true;
-    status(stat, '💥 <b>חתיכה מהקריש ניתקה</b> ונסחפת עם הדם. כך קריש מעורק התרדמה בצוואר יכול להגיע למוח: הוא יעבור עד שיגיע לעורק צר מדי, ושם ייתקע.', 'warn');
-    stat.dataset.stage = 'emb';
+    embMsg = true;
+    status(stat, '💥 <b>חתיכה מהקריש ניתקה</b> ונסחפת עם הדם (עקבו אחרי השלט). העורק הזה נשאר פתוח, אבל החתיכה, ה<b>תסחיף</b>, תמשיך עם הדם עד שתגיע לעורק צר מדי במוח ותיתקע שם. כך רובד בעורק התרדמה בצוואר גורם לשבץ.', 'warn');
   });
 
   let acc = 0;
@@ -531,7 +543,7 @@ function initPlaque() {
       crackPath.setAttribute('stroke-dashoffset', String(60 * (1 - crack)));
       core.setAttribute('fill', crack > 0.5 ? '#f59e0b' : '#fbbf24');
     }
-    if (stage === 3 && clotH < FULL) {
+    if (stage === 3 && clotH < FULL && !embMsg) {
       clotH = Math.min(FULL, clotH + dt * 11);
       if (Math.random() < dt * 6 && fibrin.length < 40) {
         const f = { u1: rnd(-0.9, 0.9), v1: rnd(0.1, 0.95), u2: rnd(-0.9, 0.9), v2: rnd(0.1, 0.95) };
@@ -577,10 +589,14 @@ function initPlaque() {
       c.node.setAttribute('cy', y.toFixed(1));
     }
     if (emb) {
-      emb.x += 150 * dt;
-      emb.y = lerp(emb.y, (TOP + BOT) / 2 - 10, dt * 1.5);
-      embG.setAttribute('transform', `translate(${emb.x},${emb.y}) rotate(${emb.x})`);
-      if (emb.x > W + 30) { emb = null; embG.setAttribute('display', 'none'); }
+      emb.x += 95 * dt; emb.a += 120 * dt;
+      emb.y = lerp(emb.y, (TOP + BOT) / 2 + 10, dt * 1.5);
+      embG.setAttribute('transform', `translate(${emb.x},${emb.y})`);
+      embBlob.setAttribute('transform', `rotate(${emb.a})`);
+      if (emb.x > W + 50) {
+        emb = null; embG.setAttribute('display', 'none');
+        if (embMsg) status(stat, '🧠 <b>התסחיף יצא מהתמונה, בדרך למוח.</b> שם הוא ייתקע ויחסום עורק קטן, וזה שבץ, למרות שהעורק כאן לא נחסם. אפשר לנתק עוד חתיכה, או להמשיך לשלב הבא.', 'warn');
+      }
     }
     render();
     acc += dt;
@@ -591,10 +607,10 @@ function initPlaque() {
 
 // ═══════════════════════ 3. An embolus from the heart (atrial fibrillation) ═══════════════════════
 function initAfib() {
-  const svg = $('st-af-svg'), stat = $('st-af-status'), ecg = $('st-af-ecg'), drug = $('st-af-drug');
+  const svg = $('st-af-svg'), stat = $('st-af-status'), ecg = $('st-af-ecg');
   const ctx = ecg.getContext('2d');
   const clock = neuronClock();
-  let rhythm = 'sinus', t = 0, clot = 0, phase = 'idle', embS = 0, ecgX = 0, nextBeat = 0, lastBeat = -1, held = 0;
+  let rhythm = 'sinus', drugOn = false, t = 0, clot = 0, phase = 'idle', embS = 0, ecgX = 0, nextBeat = 0, lastBeat = -1, held = 0;
 
   // ── Brain (side view, facing left) with the middle cerebral artery's area ──
   el('path', { d: 'M150,120 C140,60 210,25 300,25 C390,25 460,55 462,110 C464,150 430,175 380,178 L330,180 C300,190 260,188 230,175 C180,170 152,152 150,120 Z', fill: '#fbcfe8', stroke: '#9d174d', 'stroke-width': 2.5 }, svg);
@@ -651,6 +667,11 @@ function initAfib() {
   const embG = el('g', { display: 'none' }, svg);
   el('path', { d: 'M-8,0 C-7,-6 5,-7 8,-2 C10,4 2,7 -4,6 C-8,5 -9,2 -8,0 Z', fill: '#3f0d0d', stroke: '#1c0505', 'stroke-width': 1.2 }, embG);
 
+  // A tag on the heart while the drug is given
+  const pill = el('g', { display: 'none' }, svg);
+  el('rect', { x: 470, y: 384, width: 120, height: 26, rx: 13, fill: '#ecfdf5', stroke: '#059669', 'stroke-width': 1.5 }, pill);
+  const pillT = txt(pill, 530, 402, '', { 'text-anchor': 'middle', style: 'font-size:13px;font-weight:800;fill:#047857' });
+
   function blob(r) {
     if (r < 0.5) return '';
     const cx = 432, cy = 365;
@@ -666,12 +687,16 @@ function initAfib() {
     let html, kind = '';
     if (phase === 'lodged') {
       html = `🧠 <b>שבץ איסכמי.</b> הקריש עלה מהלב דרך אבי העורקים ועורק התרדמה, ונתקע בעורק במוח. האזור שהעורק מספק (סגול) לא מקבל דם.<p class="st-clock" id="st-af-clock">${clock.text()}</p>`;
+      if (drugOn) html += '<p>💊 התרופה מונעת קרישים <b>חדשים</b>, אבל לא ממיסה קריש שכבר יצא לדרך. לחצו "מההתחלה" ותנו את התרופה מוקדם יותר.</p>';
       kind = 'bad';
     } else if (phase === 'flying') { html = '⚠️ <b>הקריש ניתק!</b> הוא יוצא מהלב עם זרם הדם, ישר לאבי העורקים.'; kind = 'warn'; }
-    else if (rhythm === 'af' && drug.checked) { html = '💊 התרופה נוגדת הקרישה מונעת מהקריש להיווצר, למרות שהדם עומד בכיס. <b>המחיר:</b> כל דימום, למשל במוח, יהיה גדול יותר (כמו אצל שרון).'; kind = 'warn'; }
+    else if (drugOn && rhythm === 'sinus') html = '💊 <b>התרופה ניתנת.</b> אבל בקצב תקין הדם בכיס ממילא מתחלף, ולא נוצר קריש. עברו ל"פרפור פרוזדורים" וראו מה התרופה עושה שם.';
+    else if (drugOn && clot > 0.05) { html = '💊 <b>התרופה ניתנה:</b> הקריש מפסיק לגדול, והגוף מפרק אותו לאט.'; kind = 'warn'; }
+    else if (drugOn) { html = '💊 <b>הלב עדיין בפרפור</b> והדם עדיין עומד בכיס, אבל <b>לא נוצר קריש</b>, ולכן גם אין תסחיף. <b>המחיר:</b> הדם נקרש פחות, ולכן כל דימום, גם במוח, יהיה גדול יותר.'; kind = 'warn'; }
     else if (rhythm === 'af') { html = clot > 0.05 ? '🩸 בכיס של העלייה השמאלית הדם כמעט עומד, ו<b>נוצר קריש</b>. הוא הולך וגדל...' : '⚡ <b>פרפור פרוזדורים:</b> העליות רק רועדות. באק״ג אין גל קטן לפני כל פעימה, והפעימות לא סדירות. הדם בכיס זורם לאט.'; kind = 'warn'; }
     else html = '❤️ <b>קצב תקין:</b> העליות מתכווצות ודוחפות את הדם לחדרים. בכיס הקטן הדם מתחלף כל הזמן, ולא נוצר קריש. עברו ל"פרפור פרוזדורים".';
-    if (stat.dataset.k !== phase + rhythm + drug.checked + (clot > 0.05) || phase === 'lodged') { status(stat, html, kind); stat.dataset.k = phase + rhythm + drug.checked + (clot > 0.05); }
+    const k = phase + rhythm + drugOn + (clot > 0.05);
+    if (stat.dataset.k !== k || phase === 'lodged') { status(stat, html, kind); stat.dataset.k = k; }
   }
 
   function reset() {
@@ -686,7 +711,11 @@ function initAfib() {
     say();
   }
   seg($('st-af-rhythm'), d => { rhythm = d.r; say(); });
-  drug.addEventListener('change', say);
+  seg($('st-af-drug'), d => {
+    drugOn = d.d === 'on';
+    if (drugOn) pill.removeAttribute('display'); else pill.setAttribute('display', 'none');
+    say();
+  });
   $('st-af-reset').addEventListener('click', reset);
 
   // ECG: a scrolling trace, P wave + QRS + T in a normal beat; wavy baseline and irregular QRS in AF
@@ -725,9 +754,10 @@ function initAfib() {
       q.n.setAttribute('cx', (432 + 13 * Math.cos(q.a)).toFixed(1));
       q.n.setAttribute('cy', (365 + 8 * Math.sin(q.a)).toFixed(1));
     }
-    if (phase === 'idle' && rhythm === 'af' && !drug.checked) clot = Math.min(1, clot + dt / 7);
-    if (phase === 'idle' && drug.checked) clot = Math.max(0, clot - dt / 10);
+    if (phase === 'idle' && rhythm === 'af' && !drugOn) clot = Math.min(1, clot + dt / 7);
+    if (phase === 'idle' && drugOn) clot = Math.max(0, clot - dt / 10);
     if (phase === 'idle') clotBlob.setAttribute('d', blob(clot * 9));
+    if (drugOn) pillT.textContent = rhythm !== 'af' ? '💊 תרופה ניתנת' : clot > 0.05 ? '💊 הקריש מתפרק' : '💊 אין קריש בכיס';
     if (phase === 'idle' && clot >= 1) { held += dt; if (held > 1.2) { phase = 'flying'; embS = 0; clotBlob.setAttribute('d', ''); embG.removeAttribute('display'); } }
     if (phase === 'flying') {
       embS += dt * 95;
@@ -1047,228 +1077,6 @@ function initBleed() {
   reset();
 }
 
-// ═══════════════════════ 6. Thrombectomy vs. a coronary stent ═══════════════════════
-function initCath() {
-  const body = $('st-cath-body'), svg = $('st-cath-svg'), stat = $('st-cath-status'), stepsBox = $('st-cath-steps'), nextB = $('st-cath-next');
-  const clock = neuronClock();
-  let mode = 'brain', step = 0, st = 0; // st: seconds into the current step
-  const STEPS = {
-    brain: ['קריש חוסם עורק במוח', 'הצנתר עולה מהמפשעה', 'חוצים את הקריש', 'סטנט הרשת נפתח בתוך הקריש', 'שולפים את הסטנט עם הקריש'],
-    heart: ['היצרות בעורק של הלב', 'הצנתר עולה אל הלב', 'הבלונית מתנפחת', 'הבלונית יוצאת, הסטנט נשאר', 'העורק פתוח'],
-  };
-  const CAP = {
-    brain: [
-      'קריש חוסם עורק במוח. מאחוריו (מימין) אין דם, והשעון רץ.',
-      'צנתר דק נכנס לעורק במפשעה ועולה דרך אבי העורקים ועורק התרדמה, עד המוח.',
-      'צנתר דק עוד יותר עובר <b>דרך</b> הקריש, עד הצד השני שלו.',
-      'הצנתר הדק נסוג, ו<b>סטנט רשת</b> נפתח בתוך הקריש. הרשת ננעצת בקריש ו"תופסת" אותו. כבר עכשיו קצת דם עובר.',
-      'מושכים את הסטנט, והקריש נשלף יחד איתו לתוך הצנתר. <b>הזרימה חזרה, ושום דבר לא נשאר בעורק.</b>',
-    ],
-    heart: [
-      'בעורק של הלב יש <b>רובד</b> שמצר את המעבר. בהתקף לב הוא נסגר כמעט לגמרי.',
-      'צנתר עולה מהמפשעה (או מפרק כף היד) עד העורקים של הלב, ועליו בלונית מקופלת בתוך סטנט.',
-      '<b>הבלונית מתנפחת</b> ודוחפת את הרובד לדפנות. הסטנט נפתח יחד איתה.',
-      'הבלונית מתרוקנת ויוצאת עם הצנתר, אבל <b>הסטנט נשאר</b> כפיגום שמחזיק את העורק פתוח.',
-      '<b>בלב: הסטנט נשאר. במוח: שולפים את הקריש ושום דבר לא נשאר.</b> מתי בכל זאת שמים סטנט בדרך למוח? בהיצרות של עורק התרדמה בצוואר.',
-    ],
-  };
-
-  // ── Body with the catheter route ──
-  el('circle', { cx: 120, cy: 50, r: 34, fill: '#f2c6a0', stroke: '#b97f5b', 'stroke-width': 2 }, body);
-  el('path', { d: 'M108,82 L132,82 L134,98 L106,98 Z', fill: '#f2c6a0' }, body);
-  el('path', { d: 'M62,100 C90,92 150,92 178,100 L182,300 C170,310 70,310 58,300 Z', fill: '#f2c6a0', stroke: '#b97f5b', 'stroke-width': 2 }, body);
-  el('path', { d: 'M62,300 L58,470 L104,470 L118,318 L132,470 L178,470 L178,300 Z', fill: '#f2c6a0', stroke: '#b97f5b', 'stroke-width': 2 }, body);
-  const headZone = el('circle', { cx: 108, cy: 40, r: 14, class: 'st-zone', style: 'fill:#c084fc' }, body);
-  const heartIcon = el('path', { d: 'M135,158 c-8,-10 -24,-2 -16,10 l16,16 l16,-16 c8,-12 -8,-20 -16,-10 z', fill: '#f87171', stroke: '#7f1d1d', 'stroke-width': 1.5, display: 'none' }, body);
-  const ROUTES = {
-    brain: 'M140,330 C138,310 128,296 122,284 L120,150 C120,128 114,116 112,104 C110,88 110,70 108,50 L104,42',
-    heart: 'M140,330 C138,310 128,296 122,284 L120,150 C120,138 124,130 128,140 C132,150 134,158 134,166',
-  };
-  const artBody = el('path', { fill: 'none', stroke: '#dc2626', 'stroke-width': 4, 'stroke-linecap': 'round' }, body);
-  const cathBody = el('path', { fill: 'none', stroke: '#334155', 'stroke-width': 4, 'stroke-linecap': 'round' }, body);
-  txt(body, 160, 346, 'מפשעה', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
-  let bodyTrack = null;
-
-  // ── Close-up of the artery ──
-  const TOP = 88, BOT = 242, MID = (TOP + BOT) / 2, W = 720;
-  el('rect', { x: 0, y: 40, width: W, height: 250, fill: '#fce7f3' }, svg);
-  el('rect', { x: 0, y: TOP - 18, width: W, height: 18, fill: '#f9a8d4' }, svg);
-  el('rect', { x: 0, y: BOT, width: W, height: 18, fill: '#f9a8d4' }, svg);
-  el('rect', { x: 0, y: TOP, width: W, height: BOT - TOP, fill: '#fff1f2' }, svg);
-  txt(svg, 650, 30, '← כיוון הזרימה', { 'text-anchor': 'middle', class: 'st-lbl-muted' });
-  const scene = el('g', {}, svg);
-  const cellsG = el('g', {}, svg);
-  const top = el('g', {}, svg); // catheter above the cells
-
-  // Brain mode pieces
-  const CL0 = 400, CL1 = 520;
-  const clotTop = el('path', { fill: '#7f1d1d', stroke: '#450a0a', 'stroke-width': 2 }, scene);
-  const clotBot = el('path', { fill: '#7f1d1d', stroke: '#450a0a', 'stroke-width': 2 }, scene);
-  const stentG = el('g', {}, scene);
-  // Heart mode pieces
-  const plaqueTop = el('path', { fill: '#fde68a', stroke: '#f59e0b', 'stroke-width': 2 }, scene);
-  const plaqueBot = el('path', { fill: '#fde68a', stroke: '#f59e0b', 'stroke-width': 2 }, scene);
-  const balloon = el('ellipse', { cx: 460, cy: MID, rx: 0, ry: 0, fill: '#93c5fd', stroke: '#1d4ed8', 'stroke-width': 2, opacity: 0.85 }, scene);
-  const guide = el('rect', { x: -20, y: MID - 22, height: 44, rx: 8, fill: '#94a3b8', stroke: '#334155', 'stroke-width': 2 }, top);
-  const micro = el('rect', { y: MID - 4, height: 8, rx: 4, fill: '#475569' }, top);
-  const tagT = txt(svg, 360, 312, '', { 'text-anchor': 'middle', style: 'font-size:15px;font-weight:800' });
-
-  const cells = Array.from({ length: 70 }, () => ({ x: rnd(-40, W), y: rnd(TOP + 8, BOT - 8), n: el('ellipse', { rx: 7, ry: 3.8, fill: '#ef4444', stroke: '#b91c1c', 'stroke-width': 1 }, cellsG) }));
-
-  // State of the moving parts
-  let guideX = -20, microX = 0, stentR = 0, pull = 0, clotSquash = 0, cathP = 0, plaqueT = 0, balloonR = 0, balloonX = 0;
-
-  function stentMesh(x0, x1, rr, dx = 0) {
-    stentG.innerHTML = '';
-    if (rr < 2) return;
-    const n = 9, top0 = MID - rr, bot0 = MID + rr;
-    let d = '';
-    for (let k = 0; k <= n; k++) {
-      const x = x0 + ((x1 - x0) * k) / n + dx;
-      const xm = x0 + ((x1 - x0) * (k + 0.5)) / n + dx;
-      if (k < n) d += `M${x},${top0} L${xm},${bot0} M${x},${bot0} L${xm},${top0} M${xm},${top0} L${x + (x1 - x0) / n},${bot0} M${xm},${bot0} L${x + (x1 - x0) / n},${top0} `;
-    }
-    el('path', { d, fill: 'none', stroke: '#e2e8f0', 'stroke-width': 3, opacity: 0.95 }, stentG);
-    el('path', { d, fill: 'none', stroke: '#475569', 'stroke-width': 1.2 }, stentG);
-    el('rect', { x: x0 + dx, y: top0, width: x1 - x0, height: rr * 2, fill: 'none', stroke: '#64748b', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }, stentG);
-  }
-  function clotPath(sideTop, squash, dx) {
-    // A clot filling the lumen; as the stent opens it is pressed to the walls (but stays in the mesh)
-    const th = lerp((BOT - TOP) / 2 + 2, 30, squash);
-    const y0 = sideTop ? TOP : BOT, s = sideTop ? 1 : -1;
-    let d = `M${CL0 + dx},${y0}`;
-    for (let x = CL0; x <= CL1; x += 6) {
-      const u = (x - CL0) / (CL1 - CL0), bulge = Math.sin(Math.PI * u) ** 0.4;
-      d += ` L${x + dx},${y0 + s * th * bulge + s * 3 * Math.sin(x * 0.3)}`;
-    }
-    return d + ` L${CL1 + dx},${y0} Z`;
-  }
-  function plaquePath(sideTop, thick) {
-    const y0 = sideTop ? TOP : BOT, s = sideTop ? 1 : -1;
-    let d = `M380,${y0}`;
-    for (let x = 380; x <= 540; x += 5) { const u = (x - 380) / 160; d += ` L${x},${y0 + s * thick * Math.sin(Math.PI * u) ** 0.7}`; }
-    return d + ` L540,${y0} Z`;
-  }
-  // Can a cell be at (x, y)?
-  function free(x, y) {
-    if (mode === 'brain') {
-      const inClot = x > CL0 + pull - 6 && x < CL1 + pull + 6;
-      if (!inClot) return true;
-      if (step < 3 || (step === 3 && stentR < 40)) return false;
-      if (step >= 4 && pull < -260) return true;
-      return Math.abs(y - MID) < stentR * 0.55;
-    }
-    const inPl = x > 380 && x < 540;
-    if (!inPl) return true;
-    const u = (x - 380) / 160, th = plaqueT * Math.sin(Math.PI * u) ** 0.7;
-    return Math.abs(y - MID) < (BOT - TOP) / 2 - th - 4;
-  }
-
-  function setMode(m) {
-    mode = m;
-    bodyTrack = track(ROUTES[m]);
-    artBody.setAttribute('d', ROUTES[m]);
-    headZone.setAttribute('display', m === 'brain' ? '' : 'none');
-    heartIcon.setAttribute('display', m === 'heart' ? '' : 'none');
-    stepsBox.innerHTML = STEPS[m].map((s, i) => `<span>${i + 1}. ${s}</span>`).join('');
-    reset();
-  }
-  function reset() {
-    step = 0; st = 0; guideX = -20; microX = 0; stentR = 0; pull = 0; clotSquash = 0; cathP = 0; balloonR = 0; balloonX = 0;
-    plaqueT = 58;
-    nextB.disabled = false; nextB.textContent = '▶ השלב הבא';
-    cells.forEach(c => { c.x = rnd(-40, W); c.y = rnd(TOP + 8, BOT - 8); });
-    if (mode === 'brain') { clock.start(); headZone.style.fill = 'url(#st-hatch-cath)'; headZone.classList.add('lost'); }
-    else { clock.stop(); headZone.style.fill = '#c084fc'; headZone.classList.remove('lost'); }
-    draw(0);
-  }
-  function setStep(n) {
-    step = n; st = 0;
-    if (n === 4) { nextB.disabled = true; }
-    draw(0);
-  }
-  nextB.addEventListener('click', () => { if (step < 4) setStep(step + 1); });
-  $('st-cath-reset').addEventListener('click', reset);
-  seg($('st-cath-mode'), d => setMode(d.m));
-
-  function draw(dt) {
-    st += dt;
-    const k = clamp(st / 2.2, 0, 1), e = ease(k);
-    // Targets per step
-    if (step === 0) { cathP = 0; guideX = -20; }
-    if (step === 1) { cathP = e; guideX = lerp(-20, 300, e); }
-    if (mode === 'brain') {
-      if (step === 2) microX = lerp(300, 560, e);
-      if (step === 3) { microX = lerp(560, 370, e); stentR = lerp(4, 70, e); clotSquash = e; }
-      if (step === 4) { pull = lerp(0, -330, e); if (k >= 1) cathP = Math.max(0, 1 - clamp((st - 2.2) / 1.8, 0, 1)); }
-      plaqueTop.setAttribute('d', ''); plaqueBot.setAttribute('d', ''); balloon.setAttribute('rx', 0);
-      clotTop.setAttribute('d', clotPath(true, clotSquash, pull));
-      clotBot.setAttribute('d', clotPath(false, clotSquash, pull));
-      // the clot shrinks into the catheter as it is pulled in
-      const inCath = pull < -(CL1 - 300);
-      clotTop.setAttribute('display', inCath ? 'none' : ''); clotBot.setAttribute('display', inCath ? 'none' : '');
-      stentMesh(372, 548, step >= 3 && !inCath ? stentR : 0, pull);
-    } else {
-      clotTop.setAttribute('d', ''); clotBot.setAttribute('d', '');
-      if (step === 2) { balloonR = lerp(6, 64, e); plaqueT = lerp(58, 12, e); stentR = balloonR; balloonX = 0; }
-      if (step === 3) { balloonR = lerp(64, 6, e); balloonX = lerp(0, -260, clamp((st - 1.2) / 2, 0, 1)); }
-      if (step === 4 && k >= 1) cathP = Math.max(0, 1 - clamp((st - 2.2) / 1.8, 0, 1));
-      if (step === 3 && st > 2.4) cathP = Math.max(0, 1 - clamp((st - 2.4) / 2, 0, 1));
-      plaqueTop.setAttribute('d', plaquePath(true, plaqueT));
-      plaqueBot.setAttribute('d', plaquePath(false, plaqueT));
-      balloon.setAttribute('cx', 460 + balloonX); balloon.setAttribute('rx', step >= 2 ? (90 * Math.min(1, balloonR / 20)).toFixed(1) : 0); balloon.setAttribute('ry', step >= 2 ? balloonR.toFixed(1) : 0);
-      stentMesh(385, 535, step >= 2 ? Math.max(stentR, 0) : 0, 0);
-      microX = step >= 1 ? lerp(300, 560, e) : 0;
-      if (step >= 2) microX = 300 + 260 + balloonX;
-    }
-    if ((mode === 'brain' && step === 4 && st > 2.2) || (mode === 'heart' && step >= 3 && st > 2.4)) guideX = lerp(300, -60, clamp((st - (mode === 'brain' ? 2.2 : 2.4)) / 1.6, 0, 1));
-    guide.setAttribute('width', Math.max(0, guideX + 20));
-    micro.setAttribute('x', guideX); micro.setAttribute('width', Math.max(0, microX - guideX));
-    micro.setAttribute('display', microX > guideX + 2 ? '' : 'none');
-    // body view
-    const L = bodyTrack.L;
-    cathBody.setAttribute('d', ROUTES[mode]);
-    cathBody.setAttribute('stroke-dasharray', `${(cathP * L).toFixed(1)} ${L + 10}`);
-    // restored flow
-    const open = mode === 'brain' ? step === 4 && pull < -(CL1 - 300) : step >= 2 && st > 1.5;
-    if (mode === 'brain') {
-      if (open && clock.running) { clock.stop(); headZone.style.fill = '#c084fc'; headZone.classList.remove('lost'); }
-      tagT.textContent = open ? '✅ הזרימה חזרה' : step >= 3 ? 'דם מתחיל לעבור דרך הרשת' : '';
-      tagT.style.fill = open ? '#15803d' : '#d97706';
-    } else {
-      tagT.textContent = step === 0 ? 'מעבר צר' : step >= 3 ? '✅ הסטנט נשאר, העורק פתוח' : '';
-      tagT.style.fill = step >= 3 ? '#15803d' : '#d97706';
-    }
-    stepsBox.querySelectorAll('span').forEach((sp, i) => { sp.classList.toggle('now', i === step); sp.classList.toggle('done', i < step); });
-    const html = CAP[mode][step] + (mode === 'brain' && clock.running ? `<p class="st-clock" id="st-cath-clock">${clock.text()}</p>` : '');
-    if (stat.dataset.k !== mode + step + clock.running) { status(stat, html, mode === 'brain' && clock.running ? 'bad' : step === 4 ? 'good' : ''); stat.dataset.k = mode + step + clock.running; }
-  }
-
-  let acc = 0;
-  addTicker(svg, dt => {
-    draw(dt);
-    for (const c of cells) {
-      let nx = c.x + 120 * dt * (0.6 + 0.8 * (1 - ((c.y - MID) / ((BOT - TOP) / 2)) ** 2));
-      if (!free(nx, c.y)) {
-        // try to slip toward the middle, else wait
-        const ny = c.y + Math.sign(MID - c.y) * 40 * dt;
-        if (free(nx, ny)) c.y = ny; else nx = c.x;
-      }
-      c.x = nx;
-      if (c.x > W + 10) { c.x = rnd(-40, -8); c.y = rnd(TOP + 8, BOT - 8); }
-      c.n.setAttribute('cx', c.x.toFixed(1)); c.n.setAttribute('cy', c.y.toFixed(1));
-    }
-    acc += dt;
-    if (acc > 0.5 && clock.running) { acc = 0; const c = $('st-cath-clock'); if (c) c.innerHTML = clock.text(); }
-  });
-  const defs = el('defs', {}, body);
-  const hatch = el('pattern', { id: 'st-hatch-cath', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-  el('rect', { width: 6, height: 6, fill: '#1e293b' }, hatch);
-  el('rect', { width: 2, height: 6, fill: '#334155' }, hatch);
-  setMode('brain');
-}
-
-// ─────────────────────── Init ───────────────────────
 export function initStroke() {
   initPages();
   initMap();
@@ -1276,6 +1084,5 @@ export function initStroke() {
   initAfib();
   initPfo();
   initBleed();
-  initCath();
   requestAnimationFrame(loop);
 }
